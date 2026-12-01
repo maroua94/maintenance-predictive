@@ -1,0 +1,32 @@
+Logs réels bien classés : 161/203 (79.3%)
+
+Score par famille attendue :
+               justes  logs
+scenario                   
+configuration      20    20
+interface          42    42
+ospf               75    75
+redemarrage        12    54
+securite           12    12 
+
+Famille prédite / famille attendue :
+scenario       configuration  interface  ospf  redemarrage  securite
+prediction                                                          
+configuration             20          0     0           12         0
+interface                  0         42     0            0         0
+ospf                       0          0    75            0         0
+redemarrage                0          0     0           12         0
+ressources                 0          0     0           30         0
+securite                   0          0     0            0        12 
+
+Messages mal classés (texte nettoyé) :
+   scenario    prediction                                                                  texte  nb
+redemarrage configuration                                   sys config configured memory console   6
+redemarrage configuration        sys logginghost startstop logging ip port started cli initiated   6
+redemarrage    ressources cisco ios software software adventerprisek version release software fc   6
+redemarrage    ressources                                         compiled fri aug prod rel team   6
+redemarrage    ressources                                            copyright cisco systems inc   6
+redemarrage    ressources                snmp coldstart snmp agent routeur undergoing cold start   6
+redemarrage    ressources                       technical support http www cisco com techsupport   6
+
+Détail enregistré dans evaluation_reels.csv
