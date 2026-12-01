@@ -16,12 +16,15 @@ import argparse
 import csv
 import re
 
+EN_TETE = re.compile(r"%\w+-\d-\w+:")
+
 # Ordre important : on remplace d'abord les motifs les plus précis
 REGLES = [
     (re.compile(r"%(\w+)-\d-(\w+):"), r"\1 \2 "),                  # en-tête Cisco, sans la gravité
     (re.compile(r"\b\d{1,3}(\.\d{1,3}){3}\b"), " ip "),             # adresses IP
     (re.compile(r"\b(gigabit|fast)?ethernet\d+(/\d+)*\b", re.I), " interface "),
     (re.compile(r"\[user: [^\]]+\]|user '[^']+'", re.I), " user "),  # nom d'utilisateur
+    (re.compile(r"process = .*$"), " "),                            # nom du processus (CPUHOG)
     (re.compile(r"\bby \w+ on\b", re.I), " by user on "),
     (re.compile(r"\bR\d+\b"), " routeur "),                         # nom du routeur
     (re.compile(r"[^a-zA-Z_ ]"), " "),                              # chiffres et ponctuation
@@ -35,6 +38,9 @@ MOTS_VIDES = {"a", "an", "the", "on", "of", "to", "for", "by", "is", "from",
 def nettoyer(message):
     """Transforme un log brut en suite de mots significatifs, en minuscules."""
     texte = message
+    # Ligne sans en-tête Cisco (version, copyright...) : bannière affichée au démarrage
+    if not EN_TETE.search(texte):
+        texte = "banniere " + texte
     for motif, remplacement in REGLES:
         texte = motif.sub(remplacement, texte)
     mots = [m for m in texte.lower().split() if m not in MOTS_VIDES and len(m) > 1]

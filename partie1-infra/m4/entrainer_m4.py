@@ -24,7 +24,8 @@ GRAINE = 42
 FAMILLES = [
     ("Voisinage OSPF", {"adjchg"}),
     ("Interface / lien", {"updown"}),
-    ("Redémarrage", {"restart", "coldstart", "boottime"}),
+    ("Redémarrage", {"restart", "coldstart", "boottime", "reload", "logginghost",
+                     "banniere"}),
     ("Configuration", {"configured"}),
     ("Sécurité / connexion", {"login", "userauth"}),
     ("Ressources CPU / mémoire", {"cpuhog", "mallocfail"}),

@@ -1,0 +1,48 @@
+Entraînement : 600 simulés + 83 réels (essai 1)
+Test         : 81 réels (essai 2)
+
+Choix de k (logs réels de l'essai 1) :
+  k = 8  bien classés 71.1%
+  k = 9  bien classés 74.7%
+  k = 10 bien classés 74.7%
+  k = 11 bien classés 78.3%
+  k = 12 bien classés 78.3%
+  k = 13 bien classés 78.3%
+  k = 14 bien classés 78.3%
+  k = 15 bien classés 96.4%
+  k = 16 bien classés 96.4%
+-> k = 15
+
+Groupe 0  -> Configuration              mots : vty, config, configured, console, user
+Groupe 1  -> Interface / lien           mots : interface, protocol, lineproto, line, updown
+Groupe 2  -> Voisinage OSPF             mots : down, or, detached, interface, neighbor
+Groupe 3  -> Sécurité / connexion       mots : login, failed, sec, source, localport
+Groupe 4  -> Voisinage OSPF             mots : loading, done, ospf, nbr, full
+Groupe 5  -> Redémarrage                mots : restarted, restart, system, sys
+Groupe 6  -> Ressources CPU / mémoire   mots : msecs, running, task, cpuhog, sys
+Groupe 7  -> Redémarrage                mots : snmp, start, undergoing, routeur, coldstart
+Groupe 8  -> Interface / lien           mots : interface, link, changed, state, updown
+Groupe 9  -> Redémarrage                mots : reload, time, seconds, taken, reboot
+Groupe 10 -> Sécurité / connexion       mots : ssh, tty, userauth, session, crypto
+Groupe 11 -> Configuration              mots : console, configured, config, sys, user
+Groupe 12 -> Ressources CPU / mémoire   mots : bytes, allocation, mallocfail, memory, failed
+Groupe 13 -> Voisinage OSPF             mots : down, expired, timer, dead, neighbor
+Groupe 14 -> Redémarrage                mots : banniere, cisco, software, copyright, inc
+
+Entraînement : silhouette 0.913, bien classés 99.6%
+Test (essai 2) : 78/81 bien classés (96.3%)
+
+Score par famille (test) :
+               justes  logs
+scenario                   
+configuration       8     8
+interface          21    21
+ospf               22    22
+redemarrage        24    27
+securite            3     3 
+
+Messages mal classés (test) :
+   scenario    prediction                                texte  nb
+redemarrage configuration sys config configured memory console   3
+
+Modèle sauvegardé dans modele_m4.joblib

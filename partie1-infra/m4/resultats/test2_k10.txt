@@ -1,0 +1,37 @@
+Entraînement : 600 simulés + 83 réels (essai 1)
+Test         : 81 réels (essai 2)
+
+Groupe 0  -> Interface / lien           mots : interface, protocol, lineproto, line, updown
+Groupe 1  -> Voisinage OSPF             mots : loading, done, ospf, nbr, full
+Groupe 2  -> Ressources CPU / mémoire   mots : msecs, running, task, cpuhog, sys
+Groupe 3  -> Configuration              mots : console, configured, config, sys, user
+Groupe 4  -> Sécurité / connexion       mots : login, failed, sec, source, localport
+Groupe 5  -> Sécurité / connexion       mots : ssh, tty, userauth, session, crypto
+Groupe 6  -> Voisinage OSPF             mots : down, neighbor, interface, ospf, adjchg
+Groupe 7  -> Redémarrage                mots : reload, time, seconds, taken, reboot
+Groupe 8  -> Interface / lien           mots : interface, link, changed, state, updown
+Groupe 9  -> Redémarrage                mots : snmp, start, undergoing, routeur, coldstart
+
+Entraînement : silhouette 0.760, bien classés 91.4%
+Test (essai 2) : 60/81 bien classés (74.1%)
+
+Score par famille (test) :
+               justes  logs
+scenario                   
+configuration       8     8
+interface          21    21
+ospf               22    22
+redemarrage         6    27
+securite            3     3 
+
+Messages mal classés (test) :
+   scenario    prediction                                                                           texte  nb
+redemarrage configuration                                            sys config configured memory console   3
+redemarrage configuration                                                    sys restart system restarted   3
+redemarrage      securite banniere cisco ios software software adventerprisek version release software fc   3
+redemarrage      securite                                         banniere compiled fri aug prod rel team   3
+redemarrage      securite                                            banniere copyright cisco systems inc   3
+redemarrage      securite                       banniere technical support http www cisco com techsupport   3
+redemarrage      securite                 sys logginghost startstop logging ip port started cli initiated   3
+
+Modèle sauvegardé dans modele_m4.joblib
