@@ -229,3 +229,4 @@ data/
 *.log
 *.parquet
 *.jsonl
+!partie3-reseau/gns3/scenarios_m4.csv
