@@ -1,17 +1,18 @@
 {
   "id": null,
   "uid": "maintenance-predictive",
-  "title": "Maintenance prédictive — Disques (SMART)",
+  "title": "Maintenance prédictive",
   "tags": [
     "maintenance",
     "smart",
-    "backblaze"
+    "reseau",
+    "syslog"
   ],
   "timezone": "browser",
   "editable": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "",
   "time": {
     "from": "now-2y",
@@ -38,6 +39,19 @@
   "panels": [
     {
       "id": 1,
+      "type": "row",
+      "title": "Disques — vue d'ensemble (SMART)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
       "type": "stat",
       "title": "Disques suivis",
       "description": "Nombre de disques distincts dans les données SMART",
@@ -47,7 +61,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 1,
         "w": 6,
         "h": 4
       },
@@ -95,7 +109,7 @@
       }
     },
     {
-      "id": 2,
+      "id": 3,
       "type": "stat",
       "title": "Pannes sur la période",
       "description": "",
@@ -105,7 +119,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 0,
+        "y": 1,
         "w": 6,
         "h": 4
       },
@@ -157,7 +171,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "type": "stat",
       "title": "AFR global",
       "description": "Taux de panne annualisé = pannes / (jours-disque / 365) × 100",
@@ -167,7 +181,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 1,
         "w": 6,
         "h": 4
       },
@@ -224,7 +238,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "type": "stat",
       "title": "Âge moyen à la panne",
       "description": "Moyenne de smart_9 (heures de fonctionnement) le jour de la panne",
@@ -234,7 +248,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 0,
+        "y": 1,
         "w": 6,
         "h": 4
       },
@@ -283,7 +297,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "type": "timeseries",
       "title": "Pannes par jour",
       "description": "",
@@ -293,7 +307,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 5,
         "w": 16,
         "h": 8
       },
@@ -336,7 +350,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "type": "timeseries",
       "title": "Disques suivis par jour",
       "description": "",
@@ -346,7 +360,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 4,
+        "y": 5,
         "w": 8,
         "h": 8
       },
@@ -389,7 +403,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "type": "barchart",
       "title": "Disques avec compteur d'erreurs > 0 au dernier relevé",
       "description": "Part des disques dont le compteur SMART est non nul à leur dernier relevé",
@@ -399,7 +413,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 13,
         "w": 10,
         "h": 9
       },
@@ -458,7 +472,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "type": "table",
       "title": "Taux de panne annualisé par modèle",
       "description": "",
@@ -468,7 +482,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 12,
+        "y": 13,
         "w": 14,
         "h": 9
       },
@@ -563,7 +577,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "type": "barchart",
       "title": "Attributs SMART critiques avant la panne (moyenne par jour restant)",
       "description": "Pour les disques tombés en panne : valeur moyenne de chaque attribut SMART N jours avant la panne (calcul RUL, SCRUM-40)",
@@ -573,7 +587,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 22,
         "w": 16,
         "h": 10
       },
@@ -634,7 +648,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "type": "table",
       "title": "Disques sains vs disques tombés en panne",
       "description": "Moyennes sur toutes les observations ; écart = en panne ÷ sains",
@@ -644,7 +658,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 21,
+        "y": 22,
         "w": 8,
         "h": 10
       },
@@ -708,18 +722,940 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
+      "type": "row",
+      "title": "Disques — prédiction de panne (M1, M2)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Disques en alerte (M2)",
+      "description": "Disques dont la RUL prédite est sous le seuil d'alerte, au dernier jour prédit",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"alertes_jour\" and r._field == \"nb_alertes\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Seuil d'alerte : RUL prédite ≤",
+      "description": "Réglé par seuil_alerte.py (SCRUM-54) sur le jeu de test",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 33,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"seuil_choisi\" and r._field == \"seuil_jours\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: jours",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Modèle M2 retenu",
+      "description": "Meilleur des 3 modèles comparés par m2_rul.py (SCRUM-53)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 33,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"m2_retenu\" and r._field == \"mae_panne\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"modele\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^modele$/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Erreur moyenne près de la panne",
+      "description": "MAE du modèle retenu sur les disques tombés en panne du jeu de test",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 33,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"m2_retenu\" and r._field == \"mae_panne\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: jours",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Disques en alerte — RUL prédite (M2)",
+      "description": "Disques à remplacer en priorité : RUL prédite sous le seuil, la plus courte en haut",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "dernier = from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"predictions_rul\" and r._field == \"rul_predit\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: dernier._time)\n  |> filter(fn: (r) => r._measurement == \"predictions_rul\")\n  |> pivot(rowKey: [\"_time\", \"device_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> filter(fn: (r) => r.alerte == 1)\n  |> keep(columns: [\"device_id\", \"model\", \"rul_predit\", \"_time\"])\n  |> sort(columns: [\"rul_predit\"])\n  |> limit(n: 50)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "device_id": "Disque",
+              "model": "Modèle",
+              "rul_predit": "RUL prédite (jours)",
+              "_time": "Jour"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RUL prédite (jours)"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 3
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 7
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Disques les plus à risque — probabilité de panne sous 7 jours (M1)",
+      "description": "Écrit par le modèle M1 de la partie 2 (measurement predictions_panne)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 37,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "dernier = from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"predictions_panne\" and r._field == \"proba_panne_7j\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: dernier._time)\n  |> filter(fn: (r) => r._measurement == \"predictions_panne\")\n  |> pivot(rowKey: [\"_time\", \"device_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> keep(columns: [\"device_id\", \"model\", \"proba_panne_7j\", \"alerte\"])\n  |> sort(columns: [\"proba_panne_7j\"], desc: true)\n  |> limit(n: 20)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "device_id": "Disque",
+              "model": "Modèle",
+              "proba_panne_7j": "Probabilité de panne (7 j)",
+              "alerte": "Alerte M1"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Probabilité de panne (7 j)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.3
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.6
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Disques en alerte par jour (M2)",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"alertes_jour\" and r._field == \"nb_alertes\")\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Comparaison des 3 modèles de RUL (M2)",
+      "description": "Erreurs en jours sur le jeu de test (disques jamais vus à l'entraînement)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 47,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"m2_comparaison\")\n  |> last()\n  |> group()\n  |> pivot(rowKey: [\"modele\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> keep(columns: [\"modele\", \"mae_panne\", \"mae_7j\", \"rmse\", \"r2\", \"duree_s\", \"retenu\"])\n  |> sort(columns: [\"mae_panne\"])"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "modele": "Modèle",
+              "mae_panne": "MAE panne (j)",
+              "mae_7j": "MAE ≤ 7 j",
+              "rmse": "RMSE (j)",
+              "r2": "R²",
+              "duree_s": "Entraînement (s)",
+              "retenu": "Retenu"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retenu"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "✓",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 21,
+      "type": "barchart",
+      "title": "Précision et rappel selon le seuil d'alerte",
+      "description": "Pour chaque seuil (jours) : précision et rappel des alertes sur le jeu de test (SCRUM-54)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 47,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"seuil_alerte\" and (r._field == \"precision\" or r._field == \"rappel\" or r._field == \"f2\"))\n  |> last()\n  |> group()\n  |> pivot(rowKey: [\"seuil\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with j: int(v: r.seuil)}))\n  |> sort(columns: [\"j\"])\n  |> keep(columns: [\"seuil\", \"precision\", \"rappel\", \"f2\"])"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "precision": "Précision",
+              "rappel": "Rappel",
+              "f2": "F2"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "xField": "seuil",
+        "showValue": "auto",
+        "stacking": "none",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "Réseau — anomalies (M3)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Anomalies détectées (tous équipements)",
+      "description": "Écrit par le modèle M3 de la partie 3 (measurement anomalies_reseau)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"anomalies_reseau\" and r._field == \"anomalie\")\n  |> group()\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "table",
+      "title": "Équipements les plus souvent anormaux",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 57,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"anomalies_reseau\" and r._field == \"anomalie\")\n  |> group(columns: [\"device_id\"])\n  |> sum()\n  |> group()\n  |> filter(fn: (r) => r._value > 0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 10)"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "device_id": "Équipement",
+              "_value": "Anomalies"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 25,
+      "type": "row",
+      "title": "Logs syslog — familles d'incidents (M4)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 26,
+      "type": "barchart",
+      "title": "Messages par famille d'incidents",
+      "description": "Écrit par le modèle M4 de la partie 1 (measurement incidents_syslog)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 66,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"incidents_syslog\" and r._field == \"nb_messages\")\n  |> group(columns: [\"famille\"])\n  |> sum()\n  |> group()\n  |> keep(columns: [\"famille\", \"_value\"])\n  |> sort(columns: [\"_value\"], desc: true)\n  |> rename(columns: {_value: \"Messages\"})"
+        }
+      ],
+      "transformations": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "famille",
+        "showValue": "auto",
+        "stacking": "none",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "Familles d'incidents dans le temps",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 66,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"incidents_syslog\" and r._field == \"nb_messages\")\n  |> group(columns: [\"famille\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "displayName": "${__field.labels.famille}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 28,
       "type": "text",
       "title": "Lecture des indicateurs",
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 74,
         "w": 24,
-        "h": 6
+        "h": 8
       },
       "options": {
         "mode": "markdown",
-        "content": "**AFR** (taux de panne annualisé) = pannes ÷ (jours-disque ÷ 365) × 100 — permet de comparer des modèles suivis pendant des durées différentes.\n\n**RUL** (jours restants avant la panne) : calculé pour chaque disque tombé en panne (J-0 = jour de la panne). Le graphique SMART montre comment les attributs se dégradent à l'approche de la panne : c'est la base du futur modèle de prédiction.\n\n**Source** : SMART Backblaze → Kafka (`servers-smart`) → HDFS → Spark (SCRUM-39/40) → InfluxDB.\n\n_Les panneaux « disques à risque » et « réseau (SNMP / syslog) » de la maquette seront ajoutés quand le modèle et les mesures réseau seront dans InfluxDB._"
+        "content": "**AFR** (taux de panne annualisé) = pannes ÷ (jours-disque ÷ 365) × 100.\n\n**RUL** (jours restants avant la panne) : étiquette calculée pour chaque disque tombé en panne (J-0 = jour de la panne). **M2** prédit cette RUL à partir des compteurs SMART ; un disque passe **en alerte** quand sa RUL prédite descend sous le seuil réglé sur le jeu de test (SCRUM-54).\n\n**M1** (partie 2) donne la probabilité de panne sous 7 jours, **M3** (partie 3) signale les comportements anormaux des équipements réseau, **M4** (partie 1) regroupe les logs syslog en familles d'incidents.\n\nFormat des données attendues par chaque panneau : `docs/format_influxdb.md`."
       }
     }
   ]
