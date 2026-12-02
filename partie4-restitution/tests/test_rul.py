@@ -11,7 +11,7 @@ from pyspark.sql import SparkSession
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "spark"))
 from commun import normaliser  # noqa: E402
-from failure_stats import ecrire_influx, ligne  # noqa: E402
+from influx import ecrire_influx, ligne  # noqa: E402
 from rul_label import ajouter_rul  # noqa: E402
 
 
