@@ -1,18 +1,18 @@
 # Partie 2 — Serveurs & Big Data (Imane)
 
-Données SMART des disques (Backblaze) : récupération, nettoyage avec Spark, étiquette « panne dans 7 jours » pour M1.
+Données SMART des disques (Backblaze) : récupération, nettoyage avec Spark, étiquette « panne dans 7 jours » et modèle M1.
 
 ## Données
 
 - Modèle de disque retenu : **ST12000NM0008** (Seagate, 12 To) — voir `notebooks/01_exploration_smart.ipynb`
 - Attributs SMART : 5, 9, 187, 194, 197, 198 (valeurs `_raw`)
-- Période d'entraînement : octobre 2025 → mars 2026
+- Période d'entraînement : avril 2025 → mars 2026 (12 mois)
 
 ## Utilisation
 
 Télécharger un mois (données rangées dans `~/data/backblaze`, hors du dépôt) :
 
-    ./partie2-serveurs/scripts/download_backblaze.sh Q4 2025 10
+    ./partie2-serveurs/scripts/download_backblaze.sh Q1 2026 01
 
 Nettoyer et étiqueter, en local :
 
@@ -26,6 +26,39 @@ Sur le cluster, les valeurs par défaut lisent `hdfs://namenode:9000/data/smart/
 
 `device_id`, `date`, `model`, `label` (1 le jour de la panne), `label_7j` (1 de J-6 à J), `smart_*_raw`.
 
-Résultat sur 6 mois : 3 269 213 lignes, 18 771 disques, 241 pannes, 1 360 lignes `label_7j = 1`.
+Résultat sur 12 mois : 6 716 215 lignes, 19 041 disques, 511 pannes, 3 049 lignes `label_7j = 1`.
 
-Vérification : les 241 disques en panne ont une étiquette ; 63 % ont leurs 7 jours complets (les autres ont des jours de relevé manquants avant la panne).
+Les 6 derniers jours observés des disques sans panne sont retirés (étiquette incertaine).
+
+## Modèle M1 — panne dans les 7 jours
+
+**Variables (11)** : les 6 attributs SMART, la variation sur 7 relevés de 5, 187, 197 et 198 (`_var7`), la température moyenne sur 7 jours (`smart_194_moy7`).
+
+**Découpage** : 80 % / 20 % par disque (aucun disque dans les deux jeux), stratifié sur les disques en panne. L'entraînement est rééquilibré à 1 positif pour 200 négatifs ; le test garde la proportion réelle (≈ 1 pour 2 270).
+
+**Comparaison** (`notebooks/02_m1_comparaison_modeles.ipynb`, PR-AUC sur le test, seuil 0,5) :
+
+| Modèle | PR-AUC | Disques en panne détectés |
+|---|---|---|
+| Régression logistique | 0,116 | 66/102 |
+| Random Forest | 0,127 | 70/102 |
+| XGBoost | 0,140 | 68/102 |
+| MLP | 0,134 | 75/102 |
+
+XGBoost est retenu : meilleure PR-AUC, stable selon le ratio, rapide et compatible avec SHAP.
+
+**Réglage et seuil** (`notebooks/03_m1_reglage_xgboost.ipynb`) : validation croisée à 4 plis par disque (`StratifiedGroupKFold`) sur l'entraînement uniquement.
+
+- Recherche par grille (12 combinaisons) : `max_depth = 3`, `learning_rate = 0.05`, `n_estimators = 300` (PR-AUC 0,147 ± 0,028). Les réglages plus complexes donnent de moins bons résultats.
+- Seuil : le plus haut qui anticipe au moins 2/3 des pannes en validation, soit **0,3**.
+
+**Résultat sur le test** (mesuré une seule fois) : PR-AUC 0,133, **81/102 disques en panne détectés** (79 %), 6,9 fausses alertes par jour sur 3 809 disques, précision 0,112.
+
+Le modèle est enregistré hors du dépôt dans `~/data/backblaze/modeles/m1_xgboost.joblib`, avec le seuil et la liste des variables :
+
+```python
+import joblib
+m1 = joblib.load("m1_xgboost.joblib")
+proba = m1["modele"].predict_proba(X[m1["variables"]])[:, 1]
+alerte = proba >= m1["seuil"]
+```
