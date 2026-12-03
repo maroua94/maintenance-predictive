@@ -71,3 +71,18 @@ alerte = proba >= m1["seuil"]
 - `top_causes` : pour chaque alerte, les 3 variables à la plus forte contribution positive, avec un libellé lisible (ex. « hausse des erreurs non corrigibles (7 j) »).
 
 Graphiques : `resultats/shap_global.png`, `resultats/shap_alertes.png`, `resultats/shap_exemple_alerte.png`.
+
+## Rejeu dans Kafka (`collecte/rejeu_backblaze.py`)
+
+Rejoue les CSV journaliers Backblaze dans le topic `servers-smart`, dans l'ordre des dates, au format JSON commun (`docs/format_json.md`). Clé du message : `device_id`, pour que les relevés d'un disque restent dans l'ordre. Par défaut, seul le modèle ST12000NM0008 est rejoué (`--modele ""` pour tous).
+
+Pour la démo, on rejoue avril 2026, postérieur à la période d'entraînement :
+
+    ./partie2-serveurs/scripts/download_backblaze.sh Q2 2026 04
+    python partie2-serveurs/collecte/rejeu_backblaze.py \
+      --fichiers "$HOME/data/backblaze/data_Q2_2026/2026-04-*.csv" \
+      --kafka localhost:9092 --intervalle 10
+
+`--intervalle 10` envoie un jour de relevés toutes les 10 secondes (un mois en 5 minutes). Pour tester sans Kafka : `--intervalle 0 --sortie /tmp/rejeu_test.jsonl`.
+
+Vérification (3 jours rejoués) : 55 406 messages envoyés, 55 406 dans le topic (18 445 / 18 691 / 18 270 par partition).
