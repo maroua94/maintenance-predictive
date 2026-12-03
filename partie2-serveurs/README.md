@@ -62,3 +62,12 @@ m1 = joblib.load("m1_xgboost.joblib")
 proba = m1["modele"].predict_proba(X[m1["variables"]])[:, 1]
 alerte = proba >= m1["seuil"]
 ```
+### Explication des alertes (SHAP)
+
+`notebooks/04_m1_explication_shap.ipynb` : `shap.TreeExplainer` sur le modèle M1, appliqué au jeu de test.
+
+- Les alertes sont surtout expliquées par la hausse des erreurs non corrigibles sur 7 jours (`smart_187_raw_var7`), puis par leur total (`smart_187_raw`) et par la hausse des secteurs en attente et réalloués. L'âge et la température pèsent peu.
+- Cette hausse est la première cause de 2 215 des 2 812 alertes du test (79 %).
+- `top_causes` : pour chaque alerte, les 3 variables à la plus forte contribution positive, avec un libellé lisible (ex. « hausse des erreurs non corrigibles (7 j) »).
+
+Graphiques : `resultats/shap_global.png`, `resultats/shap_alertes.png`, `resultats/shap_exemple_alerte.png`.
