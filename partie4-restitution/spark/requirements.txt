@@ -1,6 +1,8 @@
-# Rien à installer dans le cluster : les jobs n'utilisent que PySpark (fourni par apache/spark:3.5.1)
-# et la bibliothèque standard Python. Pour lancer les tests et l'outil de données de test en local :
+# Dans le cluster : PySpark est fourni par apache/spark:3.5.1 ; seul numpy est à ajouter
+# sur spark-master pour M2 (pyspark.ml), voir le README. L'écriture InfluxDB n'utilise que la
+# bibliothèque standard Python.
+# En local (tests, données de test) :
 pyspark==3.5.1
+numpy==1.26.4
 pandas==2.2.3
-numpy
 pytest

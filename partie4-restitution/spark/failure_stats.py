@@ -14,7 +14,7 @@ Measurements InfluxDB (lus par grafana/dashboards/maintenance-predictive.json) :
 
 AFR (formule Backblaze) = pannes / (jours-disque / 365) x 100
 
-L'écriture dans InfluxDB passe par son API HTTP (bibliothèque standard Python) :
+L'écriture dans InfluxDB passe par influx.py (API HTTP, bibliothèque standard Python) :
 rien à installer dans les conteneurs Spark.
 
 Exemple (cluster) :
@@ -24,16 +24,11 @@ Exemple (test sans InfluxDB) :
 """
 
 import argparse
-import math
-import os
-import urllib.error
-import urllib.parse
-import urllib.request
-from datetime import datetime, time, timezone
 
 from pyspark.sql import DataFrame, SparkSession
 
 from commun import HDFS, lire, session
+from influx import ajouter_options_influx, envoyer, ligne, minuit
 
 # Attributs retenus par la partie 2 (exploration SCRUM-14)
 COMPTEURS = ["smart_5_raw", "smart_187_raw", "smart_197_raw", "smart_198_raw"]
@@ -123,50 +118,19 @@ def calculer_stats(spark: SparkSession, df: DataFrame, min_jours_disque: int, fe
     return stats
 
 
-# ---------------------------------------------------------------- InfluxDB (line protocol)
-
-def _echapper(texte) -> str:
-    return (str(texte).replace("\\", "\\\\").replace(",", "\\,")
-            .replace("=", "\\=").replace(" ", "\\ "))
-
-
-def _valeur(v):
-    """int -> 12i ; décimal -> 12.5 ; None / NaN -> None (champ ignoré)."""
-    if v is None:
-        return None
-    if isinstance(v, bool):
-        return f"{int(v)}i"
-    if isinstance(v, int):
-        return f"{v}i"
-    v = float(v)
-    return repr(v) if math.isfinite(v) else None
-
-
-def ligne(measurement: str, tags: dict, champs: dict, horodatage: datetime):
-    valeurs = [(k, _valeur(v)) for k, v in champs.items()]
-    valeurs = [f"{_echapper(k)}={v}" for k, v in valeurs if v is not None]
-    if not valeurs:
-        return None
-    etiquettes = "".join(f",{_echapper(k)}={_echapper(v)}"
-                         for k, v in sorted(tags.items()) if v not in (None, ""))
-    return f"{_echapper(measurement)}{etiquettes} {','.join(valeurs)} {int(horodatage.timestamp())}"
-
-
-def _minuit(d) -> datetime:
-    return datetime.combine(d, time.min, tzinfo=timezone.utc)
-
+# ---------------------------------------------------------------- InfluxDB
 
 def vers_lignes(stats: dict) -> list:
     kpi = stats["kpi"].first().asDict()
     # Les stats « instantanées » sont datées du dernier jour des données : relancer le job
     # sur les mêmes données écrase les points au lieu de les dupliquer.
-    t_fin = _minuit(kpi.pop("fin"))
+    t_fin = minuit(kpi.pop("fin"))
     kpi.pop("debut")
     lignes = [ligne("kpi", {}, kpi, t_fin)]
 
     for r in stats["pannes_jour"].collect():
         d = r.asDict()
-        jour = _minuit(d.pop("date"))
+        jour = minuit(d.pop("date"))
         lignes.append(ligne("pannes_jour", {}, d, jour))
 
     if "afr_modele" in stats:
@@ -195,23 +159,6 @@ def vers_lignes(stats: dict) -> list:
     return [x for x in lignes if x is not None]
 
 
-def ecrire_influx(lignes: list, url: str, token: str, org: str, bucket: str) -> None:
-    requete = urllib.parse.urlencode({"org": org, "bucket": bucket, "precision": "s"})
-    adresse = f"{url.rstrip('/')}/api/v2/write?{requete}"
-    for i in range(0, len(lignes), 5000):
-        lot = "\n".join(lignes[i:i + 5000]).encode("utf-8")
-        req = urllib.request.Request(adresse, data=lot, method="POST", headers={
-            "Authorization": f"Token {token}",
-            "Content-Type": "text/plain; charset=utf-8",
-        })
-        try:
-            with urllib.request.urlopen(req, timeout=30):
-                pass
-        except urllib.error.HTTPError as e:
-            raise SystemExit(f"InfluxDB a refusé l'écriture ({e.code}) : {e.read().decode(errors='replace')}")
-    print(f"{len(lignes)} points écrits dans InfluxDB ({url}, bucket {bucket})")
-
-
 # ---------------------------------------------------------------- main
 
 def lire_arguments():
@@ -222,12 +169,7 @@ def lire_arguments():
     parser.add_argument("--min-jours-disque", type=int, default=1000,
                         help="jours-disque minimum pour qu'un modèle apparaisse dans afr_modele")
     parser.add_argument("--fenetre-rul", type=int, default=30, help="jours avant la panne étudiés")
-    parser.add_argument("--influx-url", default=os.getenv("INFLUXDB_URL", "http://influxdb:8086"))
-    parser.add_argument("--influx-token", default=os.getenv("INFLUXDB_TOKEN"))
-    parser.add_argument("--influx-org", default=os.getenv("INFLUXDB_ORG", "ensa"))
-    parser.add_argument("--influx-bucket", default=os.getenv("INFLUXDB_BUCKET", "maintenance"))
-    parser.add_argument("--no-influx", action="store_true", help="calculer sans écrire dans InfluxDB")
-    parser.add_argument("--line-protocol", help="fichier local où écrire les points (contrôle)")
+    ajouter_options_influx(parser)
     return parser.parse_args()
 
 
@@ -243,15 +185,7 @@ def main():
         if args.sortie_stats:
             df.coalesce(1).write.mode("overwrite").option("header", True).csv(f"{args.sortie_stats}/{nom}")
 
-    lignes = vers_lignes(stats)
-    if args.line_protocol:
-        with open(args.line_protocol, "w", encoding="utf-8") as f:
-            f.write("\n".join(lignes) + "\n")
-        print(f"{len(lignes)} points -> {args.line_protocol}")
-    if not args.no_influx:
-        if not args.influx_token:
-            raise SystemExit("Token InfluxDB manquant : --influx-token ou variable INFLUXDB_TOKEN")
-        ecrire_influx(lignes, args.influx_url, args.influx_token, args.influx_org, args.influx_bucket)
+    envoyer(vers_lignes(stats), args)
     spark.stop()
 
 
