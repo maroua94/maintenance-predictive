@@ -86,3 +86,22 @@ Pour la démo, on rejoue avril 2026, postérieur à la période d'entraînement 
 `--intervalle 10` envoie un jour de relevés toutes les 10 secondes (un mois en 5 minutes). Pour tester sans Kafka : `--intervalle 0 --sortie /tmp/rejeu_test.jsonl`.
 
 Vérification (3 jours rejoués) : 55 406 messages envoyés, 55 406 dans le topic (18 445 / 18 691 / 18 270 par partition).
+
+## Kafka → HDFS (`collecte/kafka_vers_hdfs.py`)
+
+Job Spark Structured Streaming : lit le topic `servers-smart`, remet chaque message dans les colonnes des CSV Backblaze (`serial_number`, `date`, `model`, `capacity_bytes`, `failure`, `smart_*_raw`) et l'écrit en Parquet dans `hdfs://namenode:9000/data/smart/raw`, partitionné par date. Les messages illisibles ou d'une autre source sont écartés.
+
+Par défaut, le job traite les messages disponibles puis s'arrête (`availableNow`) ; le checkpoint (`/checkpoints/smart-raw`) évite d'écrire deux fois le même message. `--continu` le laisse tourner en permanence (écriture toutes les 30 s).
+
+Chaîne complète sur le cluster (cluster démarré, avril 2026 rejoué dans Kafka) :
+
+    docker cp partie2-serveurs/collecte/kafka_vers_hdfs.py spark-master:/tmp/
+    docker exec spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 \
+      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 --conf spark.jars.ivy=/tmp/.ivy2 \
+      /tmp/kafka_vers_hdfs.py
+
+    docker cp partie2-serveurs/traitement/nettoyage_smart.py spark-master:/tmp/
+    docker exec spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 \
+      /tmp/nettoyage_smart.py
+
+Résultat (avril 2026) : 553 055 messages dans Kafka → 553 055 lignes dans `/data/smart/raw` (30 jours, 18 520 disques) → 442 548 lignes dans `/data/smart/clean` (18 519 disques, 56 pannes, 264 lignes `label_7j = 1`).
