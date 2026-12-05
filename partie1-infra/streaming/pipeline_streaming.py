@@ -1,26 +1,34 @@
 """
-Squelette du job Spark Structured Streaming (partie 1).
+Job Spark Structured Streaming (partie 1).
 
 Lit en continu les 3 topics Kafka, décode le format JSON commun
 (docs/format_json.md) et envoie les messages vers la console ou HDFS.
-Les modèles M1, M3 et M4 viendront se brancher sur le DataFrame `messages`.
+
+Avec --m4, chaque log syslog est aussi classé par M4 (famille d'incident).
+Le nombre de messages par routeur, par famille et par minute est écrit dans
+InfluxDB (measurement incidents_syslog, docs/format_influxdb.md).
 
 Lancement (depuis spark-master) :
     /opt/spark/bin/spark-submit \
         --master spark://spark-master:7077 \
         --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 \
         --conf spark.jars.ivy=/tmp/.ivy2 \
-        /opt/streaming/pipeline_streaming.py --sortie console
+        /opt/streaming/pipeline_streaming.py --sortie hdfs --m4 --influx-token <token>
 """
 
 import argparse
+import os
+import sys
+from datetime import datetime, timezone
 
+from pyspark import SparkFiles
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import (DoubleType, IntegerType, MapType, StringType,
                                StructField, StructType)
 
 TOPICS = "servers-smart,network-metrics,network-syslog"
+MODELE_M4 = "modele_m4.json"
 
 # Structure commune des messages Kafka (version 1.0)
 SCHEMA = StructType([
@@ -82,6 +90,56 @@ def ecrire(messages, sortie, hdfs, checkpoint):
     return requete.outputMode("append").trigger(processingTime="10 seconds").start()
 
 
+def famille_m4(message):
+    """Exécutée sur les workers : classeur_m4 et le modèle y sont envoyés par addPyFile / addFile."""
+    from classeur_m4 import famille
+    return famille(SparkFiles.get(MODELE_M4), message)
+
+
+def compter_incidents(messages):
+    """Nombre de logs par minute, par routeur et par famille d'incident."""
+    famille = F.udf(famille_m4, StringType())
+    return (
+        messages.filter((F.col("type") == "syslog") & F.col("message").isNotNull())
+        .withColumn("famille", famille("message"))
+        .withWatermark("event_time", "2 minutes")
+        .groupBy(F.window("event_time", "1 minute"), "device_id", "famille")
+        .count()
+    )
+
+
+def ecrire_incidents(args):
+    from influx import envoyer, ligne
+
+    def traiter(lot, numero):
+        lignes = []
+        for r in lot.select("device_id", "famille", "count",
+                            F.col("window.start").cast("long").alias("debut")).collect():
+            debut = datetime.fromtimestamp(r["debut"], timezone.utc)
+            lignes.append(ligne("incidents_syslog", {"device_id": r["device_id"], "famille": r["famille"]},
+                                {"nb_messages": int(r["count"])}, debut))
+        if lignes:
+            print(f"M4, lot {numero} : {len(lignes)} points (routeur, famille, minute)")
+            envoyer(lignes, args)
+
+    return traiter
+
+
+def demarrer_m4(spark, messages, args):
+    spark.sparkContext.addPyFile(os.path.join(args.code_m4, "pretraitement.py"))
+    spark.sparkContext.addPyFile(os.path.join(args.code_m4, "classeur_m4.py"))
+    spark.sparkContext.addFile(os.path.join(args.code_m4, MODELE_M4))
+    # Mode update : chaque lot réécrit le total à jour des minutes modifiées
+    return (
+        compter_incidents(messages).writeStream
+        .outputMode("update")
+        .option("checkpointLocation", args.checkpoint_m4)
+        .foreachBatch(ecrire_incidents(args))
+        .trigger(processingTime="10 seconds")
+        .start()
+    )
+
+
 def lire_arguments():
     parser = argparse.ArgumentParser(description="Lecture continue des topics Kafka")
     parser.add_argument("--kafka", default="kafka:29092", help="adresse interne de Kafka")
@@ -90,6 +148,15 @@ def lire_arguments():
     parser.add_argument("--sortie", choices=["console", "hdfs"], default="console")
     parser.add_argument("--hdfs", default="hdfs://namenode:9000/data/stream/messages")
     parser.add_argument("--checkpoint", default="hdfs://namenode:9000/checkpoints/streaming")
+    parser.add_argument("--m4", action="store_true", help="classer les logs syslog et écrire dans InfluxDB")
+    parser.add_argument("--code-m4", default="/opt/m4", help="dossier de classeur_m4.py et du modèle")
+    parser.add_argument("--code-influx", default="/opt/partie4", help="dossier de influx.py (partie 4)")
+    parser.add_argument("--checkpoint-m4", default="hdfs://namenode:9000/checkpoints/m4")
+    args, _ = parser.parse_known_args()
+    if args.m4:
+        sys.path.insert(0, args.code_influx)
+        from influx import ajouter_options_influx
+        ajouter_options_influx(parser)
     return parser.parse_args()
 
 
@@ -106,8 +173,10 @@ def main():
     spark.sparkContext.setLogLevel("WARN")
 
     messages = decoder(lire_kafka(spark, args.kafka, args.depart))
-    requete = ecrire(messages, args.sortie, args.hdfs, args.checkpoint)
-    requete.awaitTermination()
+    ecrire(messages, args.sortie, args.hdfs, args.checkpoint)
+    if args.m4:
+        demarrer_m4(spark, messages, args)
+    spark.streams.awaitAnyTermination()
 
 
 if __name__ == "__main__":
