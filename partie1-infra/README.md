@@ -217,3 +217,20 @@ docker exec -it spark-master /opt/spark/bin/spark-submit \
 | `--checkpoint` | `/checkpoints/streaming` | position de reprise en cas de redémarrage |
 
 Vérification : `docker exec namenode hdfs dfs -ls -R /data/stream/messages`
+## Lancer la plateforme
+
+Depuis la racine du dépôt, une seule commande démarre tout (cluster Kafka, HDFS, Spark, collecteur syslog, InfluxDB, Grafana et job Spark Streaming avec M4) :
+
+```bash
+docker compose up -d
+```
+
+| Interface | Adresse |
+|---|---|
+| Grafana | http://localhost:3000 |
+| InfluxDB | http://localhost:8086 |
+| Spark | http://localhost:8080 |
+| HDFS | http://localhost:9870 |
+
+Suivre le job : `docker logs -f streaming`. Tout arrêter : `docker compose down`.
+Rejouer des messages réels sans GNS3 : `python partie1-infra/rejeu/rejeu_reseau.py --donnees <dossier Parquet> --vitesse 5` (voir `--help`).
