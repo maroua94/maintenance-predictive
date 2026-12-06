@@ -17,7 +17,7 @@ METRIQUES = [
     "packet_loss_pct",
 ]
 COLONNES = ["device_id", "device_type", "event_time", *METRIQUES, "scenario"]
-
+METRIQUES_SNMP = ["cpu_pct", "mem_pct", "in_mbps", "out_mbps", "if_errors", "if_down"]
 
 def _mettre_en_forme(df):
     """Garde les colonnes utiles, dans le même ordre pour les deux sources."""
@@ -31,6 +31,12 @@ def charger_parquet(dossier, date):
     chemin = Path(dossier) / "source=simulateur" / f"date={date}"
     return _mettre_en_forme(pd.read_parquet(chemin))
 
+def charger_snmp(dossier, date):
+    """Lit une journée de relevés SNMP des routeurs GNS3 (source=gns3)."""
+    chemin = Path(dossier) / "source=gns3" / f"date={date}"
+    df = pd.read_parquet(chemin)[["device_id", "event_time", *METRIQUES_SNMP]].copy()
+    df["event_time"] = pd.to_datetime(df["event_time"], utc=True)
+    return df.sort_values(["device_id", "event_time"]).reset_index(drop=True)
 
 def charger_jsonl(fichier):
     """Lit un fichier produit par le simulateur avec --sortie."""
