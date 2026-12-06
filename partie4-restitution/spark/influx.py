@@ -23,13 +23,15 @@ def _echapper(texte) -> str:
 
 
 def _valeur(v):
-    """int -> 12i ; décimal -> 12.5 ; None / NaN -> None (champ ignoré)."""
+    """int -> 12i ; décimal -> 12.5 ; texte -> "abc" ; None / NaN -> None (champ ignoré)."""
     if v is None:
         return None
     if isinstance(v, bool):
         return f"{int(v)}i"
     if isinstance(v, int):
         return f"{v}i"
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
     v = float(v)
     return repr(v) if math.isfinite(v) else None
 
