@@ -124,6 +124,7 @@ services:
     volumes:
       - ./streaming:/opt/streaming
       - ./m4:/opt/m4:ro
+      - ../partie3-reseau/detection:/opt/m3:ro
       - ../partie4-restitution/spark:/opt/partie4:ro
 
   spark-worker1:

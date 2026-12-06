@@ -8,12 +8,15 @@ Avec --m4, chaque log syslog est aussi classé par M4 (famille d'incident).
 Le nombre de messages par routeur, par famille et par minute est écrit dans
 InfluxDB (measurement incidents_syslog, docs/format_influxdb.md).
 
+Avec --m3, chaque relevé SNMP des routeurs est analysé par M3 (partie 3) :
+score d'anomalie et alerte écrits dans InfluxDB (measurement anomalies_reseau).
+
 Lancement (depuis spark-master) :
     /opt/spark/bin/spark-submit \
         --master spark://spark-master:7077 \
         --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 \
         --conf spark.jars.ivy=/tmp/.ivy2 \
-        /opt/streaming/pipeline_streaming.py --sortie hdfs --m4 --influx-token <token>
+        /opt/streaming/pipeline_streaming.py --sortie hdfs --m4 --m3 --influx-token <token>
 """
 
 import argparse
@@ -29,6 +32,7 @@ from pyspark.sql.types import (DoubleType, IntegerType, MapType, StringType,
 
 TOPICS = "servers-smart,network-metrics,network-syslog"
 MODELE_M4 = "modele_m4.json"
+MODELE_M3 = "modele_m3.json"
 
 # Structure commune des messages Kafka (version 1.0)
 SCHEMA = StructType([
@@ -140,6 +144,41 @@ def demarrer_m4(spark, messages, args):
     )
 
 
+def ecrire_anomalies(args):
+    """Exécutée sur le driver : le détecteur garde en mémoire les 5 dernières minutes de chaque routeur."""
+    from detecteur_m3 import DetecteurM3
+    from influx import envoyer, ligne
+
+    detecteur = DetecteurM3(os.path.join(args.code_m3, MODELE_M3))
+
+    def traiter(lot, numero):
+        lignes, alertes = [], 0
+        for r in lot.select("device_id", "source", "event_time", "metrics").orderBy("event_time").collect():
+            instant = r["event_time"].replace(tzinfo=timezone.utc)
+            resultat = detecteur.traiter(r["device_id"], instant.timestamp(), r["metrics"] or {})
+            alertes += resultat["anomalie"]
+            etiquettes = {"device_id": r["device_id"], "source": r["source"], "modele": "isolation_forest_regle"}
+            champs = {"score": resultat["score"], "anomalie": resultat["anomalie"]}
+            lignes.append(ligne("anomalies_reseau", etiquettes, champs, instant))
+        if lignes:
+            print(f"M3, lot {numero} : {len(lignes)} relevés, {alertes} en anomalie")
+            envoyer(lignes, args)
+
+    return traiter
+
+
+def demarrer_m3(messages, args):
+    sys.path.insert(0, args.code_m3)
+    releves = messages.filter((F.col("type") == "snmp") & (F.col("source") == "gns3"))
+    return (
+        releves.writeStream
+        .option("checkpointLocation", args.checkpoint_m3)
+        .foreachBatch(ecrire_anomalies(args))
+        .trigger(processingTime="10 seconds")
+        .start()
+    )
+
+
 def lire_arguments():
     parser = argparse.ArgumentParser(description="Lecture continue des topics Kafka")
     parser.add_argument("--kafka", default="kafka:29092", help="adresse interne de Kafka")
@@ -152,8 +191,11 @@ def lire_arguments():
     parser.add_argument("--code-m4", default="/opt/m4", help="dossier de classeur_m4.py et du modèle")
     parser.add_argument("--code-influx", default="/opt/partie4", help="dossier de influx.py (partie 4)")
     parser.add_argument("--checkpoint-m4", default="hdfs://namenode:9000/checkpoints/m4")
+    parser.add_argument("--m3", action="store_true", help="détecter les anomalies des routeurs et écrire dans InfluxDB")
+    parser.add_argument("--code-m3", default="/opt/m3", help="dossier de detecteur_m3.py et du modèle")
+    parser.add_argument("--checkpoint-m3", default="hdfs://namenode:9000/checkpoints/m3")
     args, _ = parser.parse_known_args()
-    if args.m4:
+    if args.m4 or args.m3:
         sys.path.insert(0, args.code_influx)
         from influx import ajouter_options_influx
         ajouter_options_influx(parser)
@@ -176,6 +218,8 @@ def main():
     ecrire(messages, args.sortie, args.hdfs, args.checkpoint)
     if args.m4:
         demarrer_m4(spark, messages, args)
+    if args.m3:
+        demarrer_m3(messages, args)
     spark.streams.awaitAnyTermination()
 
 
