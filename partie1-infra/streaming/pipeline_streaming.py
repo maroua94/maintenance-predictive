@@ -11,12 +11,16 @@ InfluxDB (measurement incidents_syslog, docs/format_influxdb.md).
 Avec --m3, chaque relevé SNMP des routeurs est analysé par M3 (partie 3) :
 score d'anomalie et alerte écrits dans InfluxDB (measurement anomalies_reseau).
 
+Avec --m1, chaque relevé SMART des disques reçoit une probabilité de panne dans
+7 jours (M1, partie 2) et, en cas d'alerte, ses 3 causes principales (SHAP) :
+résultats écrits dans InfluxDB (measurement predictions_panne).
+
 Lancement (depuis spark-master) :
     /opt/spark/bin/spark-submit \
         --master spark://spark-master:7077 \
         --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 \
         --conf spark.jars.ivy=/tmp/.ivy2 \
-        /opt/streaming/pipeline_streaming.py --sortie hdfs --m4 --m3 --influx-token <token>
+        /opt/streaming/pipeline_streaming.py --sortie hdfs --m4 --m3 --m1 --influx-token <token>
 """
 
 import argparse
@@ -194,8 +198,11 @@ def lire_arguments():
     parser.add_argument("--m3", action="store_true", help="détecter les anomalies des routeurs et écrire dans InfluxDB")
     parser.add_argument("--code-m3", default="/opt/m3", help="dossier de detecteur_m3.py et du modèle")
     parser.add_argument("--checkpoint-m3", default="hdfs://namenode:9000/checkpoints/m3")
+    parser.add_argument("--m1", action="store_true", help="prédire les pannes de disques et écrire dans InfluxDB")
+    parser.add_argument("--code-m1", default="/opt/m1", help="dossier de m1_streaming.py et du modèle (partie 2)")
+    parser.add_argument("--checkpoint-m1", default="hdfs://namenode:9000/checkpoints/m1")
     args, _ = parser.parse_known_args()
-    if args.m4 or args.m3:
+    if args.m4 or args.m3 or args.m1:
         sys.path.insert(0, args.code_influx)
         from influx import ajouter_options_influx
         ajouter_options_influx(parser)
@@ -220,6 +227,10 @@ def main():
         demarrer_m4(spark, messages, args)
     if args.m3:
         demarrer_m3(messages, args)
+    if args.m1:
+        sys.path.insert(0, args.code_m1)
+        from m1_streaming import demarrer_m1
+        demarrer_m1(spark, messages, args)
     spark.streams.awaitAnyTermination()
 
 
