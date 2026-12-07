@@ -8,5 +8,5 @@ USER root
 RUN (command -v pip3 >/dev/null 2>&1 || (apt-get update \
         && apt-get install -y --no-install-recommends python3-pip \
         && rm -rf /var/lib/apt/lists/*)) \
-    && pip3 install --no-cache-dir numpy==1.26.4
+    && pip3 install --no-cache-dir numpy==1.24.4
 USER spark

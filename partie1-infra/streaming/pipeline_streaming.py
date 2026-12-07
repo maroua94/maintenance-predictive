@@ -159,8 +159,11 @@ def lire_arguments():
     parser.add_argument("--code-influx", default="/opt/partie4",
                         help="dossier de influx.py et m2_streaming.py (partie 4)")
     parser.add_argument("--checkpoint-m4", default="hdfs://namenode:9000/checkpoints/m4")
+    parser.add_argument("--m1", action="store_true", help="prédire la panne des disques sous 7 jours (M1) et écrire dans InfluxDB")
+    parser.add_argument("--code-m1", default="/opt/partie2_m1", help="dossier de m1_streaming.py et du modèle M1")
+    parser.add_argument("--checkpoint-m1", default="hdfs://namenode:9000/checkpoints/m1")   
     args, _ = parser.parse_known_args()
-    if args.m4 or args.m2:
+    if args.m4 or args.m2 or args.m1:
         sys.path.insert(0, args.code_influx)
         from influx import ajouter_options_influx
         ajouter_options_influx(parser)
@@ -190,6 +193,10 @@ def main():
         from m2_streaming import demarrer_m2
         demarrer_m2(spark, messages, args)
     spark.streams.awaitAnyTermination()
+    if args.m1:
+        sys.path.insert(0, args.code_m1)
+        from m1_streaming import demarrer_m1
+        demarrer_m1(spark, messages, args)
 
 
 if __name__ == "__main__":
