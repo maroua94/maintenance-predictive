@@ -219,7 +219,7 @@ docker exec -it spark-master /opt/spark/bin/spark-submit \
 Vérification : `docker exec namenode hdfs dfs -ls -R /data/stream/messages`
 ## Lancer la plateforme
 
-Depuis la racine du dépôt, une seule commande démarre tout (cluster Kafka, HDFS, Spark, collecteur syslog, InfluxDB, Grafana et job Spark Streaming avec M4) :
+Depuis la racine du dépôt, une seule commande démarre tout (cluster Kafka, HDFS, Spark, collecteur syslog, InfluxDB, Grafana, alertes e-mail et job Spark Streaming avec M4 et M2) :
 
 ```bash
 docker compose up -d
@@ -228,9 +228,11 @@ docker compose up -d
 | Interface | Adresse |
 |---|---|
 | Grafana | http://localhost:3000 |
+| E-mails d'alerte (Mailpit) | http://localhost:8025 |
 | InfluxDB | http://localhost:8086 |
 | Spark | http://localhost:8080 |
 | HDFS | http://localhost:9870 |
 
 Suivre le job : `docker logs -f streaming`. Tout arrêter : `docker compose down`.
+M2 s'active quand son modèle est publié dans HDFS : `./partie4-restitution/scripts/entrainer_m2.sh` (voir le README de la partie 4).
 Rejouer des messages réels sans GNS3 : `python partie1-infra/rejeu/rejeu_reseau.py --donnees <dossier Parquet> --vitesse 5` (voir `--help`).

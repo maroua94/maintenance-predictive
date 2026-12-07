@@ -12,10 +12,10 @@
   "editable": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
-  "version": 2,
-  "refresh": "",
+  "version": 3,
+  "refresh": "10s",
   "time": {
-    "from": "now-2y",
+    "from": "now-1h",
     "to": "now"
   },
   "annotations": {
@@ -38,13 +38,369 @@
   },
   "panels": [
     {
+      "id": 29,
+      "type": "row",
+      "title": "Alertes e-mail (SCRUM-66) — dernières 24 h",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 30,
+      "type": "stat",
+      "title": "Alertes envoyées",
+      "description": "E-mails d'alerte envoyés par le service alerteur (tous modèles)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alertes_envoyees\" and r._field == \"nb\")\n  |> group()\n  |> sum()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "Délai médian détection → e-mail",
+      "description": "Entre le calcul par le pipeline et l'envoi de l'e-mail. Objectif : moins d'une minute",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alertes_envoyees\" and r._field == \"delai_s\")\n  |> group()\n  |> median()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "title": "Délai maximal",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alertes_envoyees\" and r._field == \"delai_s\")\n  |> group()\n  |> max()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 33,
+      "type": "barchart",
+      "title": "Alertes envoyées par modèle",
+      "description": "",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alertes_envoyees\" and r._field == \"nb\")\n  |> group(columns: [\"modele\"])\n  |> sum()\n  |> group()\n  |> keep(columns: [\"modele\", \"_value\"])\n  |> rename(columns: {_value: \"Alertes\"})"
+        }
+      ],
+      "transformations": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "modele",
+        "showValue": "auto",
+        "stacking": "none",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "type": "table",
+      "title": "Dernières alertes envoyées",
+      "description": "Contenu des e-mails envoyés (boîte de démonstration : http://localhost:8025)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "influxdb-maintenance"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "influxdb-maintenance"
+          },
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alertes_envoyees\" and r._field != \"nb\")\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 20)\n  |> keep(columns: [\"_time\", \"modele\", \"equipement\", \"titre\", \"explication\", \"delai_s\"])"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "_time": "Envoyé",
+              "modele": "Modèle",
+              "equipement": "Équipement",
+              "titre": "Alerte",
+              "explication": "Pourquoi",
+              "delai_s": "Délai (s)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Délai (s)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 60
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
       "id": 1,
       "type": "row",
       "title": "Disques — vue d'ensemble (SMART)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 9,
         "w": 24,
         "h": 1
       },
@@ -61,7 +417,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 10,
         "w": 6,
         "h": 4
       },
@@ -119,7 +475,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 1,
+        "y": 10,
         "w": 6,
         "h": 4
       },
@@ -181,7 +537,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 1,
+        "y": 10,
         "w": 6,
         "h": 4
       },
@@ -248,7 +604,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 1,
+        "y": 10,
         "w": 6,
         "h": 4
       },
@@ -307,7 +663,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 14,
         "w": 16,
         "h": 8
       },
@@ -347,7 +703,8 @@
           "mode": "single",
           "sort": "none"
         }
-      }
+      },
+      "timeFrom": "2y"
     },
     {
       "id": 7,
@@ -360,7 +717,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 5,
+        "y": 14,
         "w": 8,
         "h": 8
       },
@@ -400,7 +757,8 @@
           "mode": "single",
           "sort": "none"
         }
-      }
+      },
+      "timeFrom": "2y"
     },
     {
       "id": 8,
@@ -413,7 +771,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 22,
         "w": 10,
         "h": 9
       },
@@ -482,7 +840,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 13,
+        "y": 22,
         "w": 14,
         "h": 9
       },
@@ -587,7 +945,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 31,
         "w": 16,
         "h": 10
       },
@@ -658,7 +1016,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 22,
+        "y": 31,
         "w": 8,
         "h": 10
       },
@@ -728,7 +1086,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 41,
         "w": 24,
         "h": 1
       },
@@ -745,7 +1103,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 42,
         "w": 6,
         "h": 4
       },
@@ -807,7 +1165,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 33,
+        "y": 42,
         "w": 6,
         "h": 4
       },
@@ -865,7 +1223,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 33,
+        "y": 42,
         "w": 6,
         "h": 4
       },
@@ -923,7 +1281,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 33,
+        "y": 42,
         "w": 6,
         "h": 4
       },
@@ -982,7 +1340,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 46,
         "w": 12,
         "h": 10
       },
@@ -993,7 +1351,7 @@
             "type": "influxdb",
             "uid": "influxdb-maintenance"
           },
-          "query": "dernier = from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"predictions_rul\" and r._field == \"rul_predit\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: dernier._time)\n  |> filter(fn: (r) => r._measurement == \"predictions_rul\")\n  |> pivot(rowKey: [\"_time\", \"device_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> filter(fn: (r) => r.alerte == 1)\n  |> keep(columns: [\"device_id\", \"model\", \"rul_predit\", \"_time\"])\n  |> sort(columns: [\"rul_predit\"])\n  |> limit(n: 50)"
+          "query": "dernier = from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"predictions_rul\" and r._field == \"rul_predit\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: dernier._time)\n  |> filter(fn: (r) => r._measurement == \"predictions_rul\")\n  |> pivot(rowKey: [\"_time\", \"device_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> filter(fn: (r) => r.alerte == 1)\n  |> keep(columns: [\"device_id\", \"model\", \"rul_predit\", \"explication\", \"_time\"])\n  |> sort(columns: [\"rul_predit\"])\n  |> limit(n: 50)"
         }
       ],
       "transformations": [
@@ -1004,6 +1362,7 @@
               "device_id": "Disque",
               "model": "Modèle",
               "rul_predit": "RUL prédite (jours)",
+              "explication": "Pourquoi",
               "_time": "Jour"
             }
           }
@@ -1085,7 +1444,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 37,
+        "y": 46,
         "w": 12,
         "h": 10
       },
@@ -1096,7 +1455,7 @@
             "type": "influxdb",
             "uid": "influxdb-maintenance"
           },
-          "query": "dernier = from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"predictions_panne\" and r._field == \"proba_panne_7j\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: dernier._time)\n  |> filter(fn: (r) => r._measurement == \"predictions_panne\")\n  |> pivot(rowKey: [\"_time\", \"device_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> keep(columns: [\"device_id\", \"model\", \"proba_panne_7j\", \"alerte\"])\n  |> sort(columns: [\"proba_panne_7j\"], desc: true)\n  |> limit(n: 20)"
+          "query": "dernier = from(bucket: \"${bucket}\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"predictions_panne\" and r._field == \"proba_panne_7j\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: dernier._time)\n  |> filter(fn: (r) => r._measurement == \"predictions_panne\")\n  |> pivot(rowKey: [\"_time\", \"device_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> keep(columns: [\"device_id\", \"model\", \"proba_panne_7j\", \"alerte\", \"explication\"])\n  |> sort(columns: [\"proba_panne_7j\"], desc: true)\n  |> limit(n: 20)"
         }
       ],
       "transformations": [
@@ -1107,7 +1466,8 @@
               "device_id": "Disque",
               "model": "Modèle",
               "proba_panne_7j": "Probabilité de panne (7 j)",
-              "alerte": "Alerte M1"
+              "alerte": "Alerte M1",
+              "explication": "Pourquoi (SHAP)"
             }
           }
         }
@@ -1196,7 +1556,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 56,
         "w": 8,
         "h": 9
       },
@@ -1236,7 +1596,8 @@
           "mode": "single",
           "sort": "none"
         }
-      }
+      },
+      "timeFrom": "2y"
     },
     {
       "id": 20,
@@ -1249,7 +1610,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 47,
+        "y": 56,
         "w": 8,
         "h": 9
       },
@@ -1337,7 +1698,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 47,
+        "y": 56,
         "w": 8,
         "h": 9
       },
@@ -1403,7 +1764,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 65,
         "w": 24,
         "h": 1
       },
@@ -1420,7 +1781,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 66,
         "w": 16,
         "h": 8
       },
@@ -1473,7 +1834,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 57,
+        "y": 66,
         "w": 8,
         "h": 8
       },
@@ -1524,7 +1885,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 74,
         "w": 24,
         "h": 1
       },
@@ -1541,7 +1902,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 75,
         "w": 8,
         "h": 8
       },
@@ -1600,7 +1961,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 66,
+        "y": 75,
         "w": 16,
         "h": 8
       },
@@ -1649,13 +2010,13 @@
       "title": "Lecture des indicateurs",
       "gridPos": {
         "x": 0,
-        "y": 74,
+        "y": 83,
         "w": 24,
         "h": 8
       },
       "options": {
         "mode": "markdown",
-        "content": "**AFR** (taux de panne annualisé) = pannes ÷ (jours-disque ÷ 365) × 100.\n\n**RUL** (jours restants avant la panne) : étiquette calculée pour chaque disque tombé en panne (J-0 = jour de la panne). **M2** prédit cette RUL à partir des compteurs SMART ; un disque passe **en alerte** quand sa RUL prédite descend sous le seuil réglé sur le jeu de test (SCRUM-54).\n\n**M1** (partie 2) donne la probabilité de panne sous 7 jours, **M3** (partie 3) signale les comportements anormaux des équipements réseau, **M4** (partie 1) regroupe les logs syslog en familles d'incidents.\n\nFormat des données attendues par chaque panneau : `docs/format_influxdb.md`."
+        "content": "**AFR** (taux de panne annualisé) = pannes ÷ (jours-disque ÷ 365) × 100.\n\n**RUL** (jours restants avant la panne) : étiquette calculée pour chaque disque tombé en panne (J-0 = jour de la panne). **M2** prédit cette RUL à partir des compteurs SMART ; un disque passe **en alerte** quand sa RUL prédite descend sous le seuil réglé sur le jeu de test (SCRUM-54).\n\n**M1** (partie 2) donne la probabilité de panne sous 7 jours, **M3** (partie 3) signale les comportements anormaux des équipements réseau, **M4** (partie 1) regroupe les logs syslog en familles d'incidents.\n\nChaque nouvelle alerte part **par e-mail en moins d'une minute**, avec son explication (rangée du haut ; boîte de démonstration : http://localhost:8025).\n\nLes panneaux de disques couvrent les **2 dernières années** (relevés Backblaze rejoués) ; le reste suit la période choisie en haut à droite.\n\nFormat des données attendues par chaque panneau : `docs/format_influxdb.md`."
       }
     }
   ]

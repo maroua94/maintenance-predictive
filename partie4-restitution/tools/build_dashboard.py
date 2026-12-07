@@ -71,19 +71,22 @@ def derniere_prediction(measurement, field):
             '  |> group()\n')
 
 
-def timeseries(title, q, grid, draw="line", unit="none", desc="", legend=False, display=None):
+def timeseries(title, q, grid, draw="line", unit="none", desc="", legend=False, display=None, periode=None):
     defaults = {"unit": unit, "color": {"mode": "palette-classic"},
                 "custom": {"drawStyle": draw, "lineWidth": 2, "fillOpacity": 80 if draw == "bars" else 15,
                            "showPoints": "never", "spanNulls": True}}
     if display:
         defaults["displayName"] = display
-    return {
+    panneau = {
         "id": nid(), "type": "timeseries", "title": title, "description": desc, "datasource": DS,
         "gridPos": grid, "targets": tgt(q),
         "fieldConfig": {"defaults": defaults, "overrides": []},
         "options": {"legend": {"showLegend": legend, "displayMode": "list", "placement": "bottom"},
                     "tooltip": {"mode": "multi" if legend else "single", "sort": "none"}},
     }
+    if periode:  # les relevés de disques sont des dates passées : période propre au panneau
+        panneau["timeFrom"] = periode
+    return panneau
 
 
 def barchart(title, q, grid, xfield, orientation="horizontal", unit="none", legend=False, desc="",
@@ -131,12 +134,12 @@ panels = [
                B.replace("range(start: 0)", "range(start: v.timeRangeStart, stop: v.timeRangeStop)")
                + '  |> filter(fn: (r) => r._measurement == "pannes_jour" and r._field == "nb_pannes")\n'
                  '  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)',
-               {"x": 0, "y": 5, "w": 16, "h": 8}, draw="bars"),
+               {"x": 0, "y": 5, "w": 16, "h": 8}, draw="bars", periode="2y"),
     timeseries("Disques suivis par jour",
                B.replace("range(start: 0)", "range(start: v.timeRangeStart, stop: v.timeRangeStop)")
                + '  |> filter(fn: (r) => r._measurement == "pannes_jour" and r._field == "nb_disques")\n'
                  '  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)',
-               {"x": 16, "y": 5, "w": 8, "h": 8}),
+               {"x": 16, "y": 5, "w": 8, "h": 8}, periode="2y"),
 
     barchart("Disques avec compteur d'erreurs > 0 au dernier relevé",
              B + '  |> filter(fn: (r) => r._measurement == "smart_non_nul" and r._field == "valeur")\n'
@@ -213,11 +216,12 @@ panels = [
     table("Disques en alerte — RUL prédite (M2)",
           derniere_prediction("predictions_rul", "rul_predit")
           + '  |> filter(fn: (r) => r.alerte == 1)\n'
-            '  |> keep(columns: ["device_id", "model", "rul_predit", "_time"])\n'
+            '  |> keep(columns: ["device_id", "model", "rul_predit", "explication", "_time"])\n'
             '  |> sort(columns: ["rul_predit"])\n'
             '  |> limit(n: 50)',
           {"x": 0, "y": 37, "w": 12, "h": 10},
-          {"device_id": "Disque", "model": "Modèle", "rul_predit": "RUL prédite (jours)", "_time": "Jour"},
+          {"device_id": "Disque", "model": "Modèle", "rul_predit": "RUL prédite (jours)",
+           "explication": "Pourquoi", "_time": "Jour"},
           desc="Disques à remplacer en priorité : RUL prédite sous le seuil, la plus courte en haut",
           overrides=[{"matcher": {"id": "byName", "options": "RUL prédite (jours)"},
                       "properties": [{"id": "custom.cellOptions",
@@ -229,12 +233,12 @@ panels = [
                                      {"id": "decimals", "value": 1}]}]),
     table("Disques les plus à risque — probabilité de panne sous 7 jours (M1)",
           derniere_prediction("predictions_panne", "proba_panne_7j")
-          + '  |> keep(columns: ["device_id", "model", "proba_panne_7j", "alerte"])\n'
+          + '  |> keep(columns: ["device_id", "model", "proba_panne_7j", "alerte", "explication"])\n'
             '  |> sort(columns: ["proba_panne_7j"], desc: true)\n'
             '  |> limit(n: 20)',
           {"x": 12, "y": 37, "w": 12, "h": 10},
           {"device_id": "Disque", "model": "Modèle", "proba_panne_7j": "Probabilité de panne (7 j)",
-           "alerte": "Alerte M1"},
+           "alerte": "Alerte M1", "explication": "Pourquoi (SHAP)"},
           desc="Écrit par le modèle M1 de la partie 2 (measurement predictions_panne)",
           overrides=[{"matcher": {"id": "byName", "options": "Probabilité de panne (7 j)"},
                       "properties": [{"id": "unit", "value": "percentunit"}, {"id": "min", "value": 0},
@@ -248,7 +252,7 @@ panels = [
     timeseries("Disques en alerte par jour (M2)",
                periode() + '  |> filter(fn: (r) => r._measurement == "alertes_jour" and r._field == "nb_alertes")\n'
                            '  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)',
-               {"x": 0, "y": 47, "w": 8, "h": 9}, draw="bars"),
+               {"x": 0, "y": 47, "w": 8, "h": 9}, draw="bars", periode="2y"),
     table("Comparaison des 3 modèles de RUL (M2)",
           B + '  |> filter(fn: (r) => r._measurement == "m2_comparaison")\n'
               '  |> last()\n  |> group()\n'
@@ -319,16 +323,58 @@ panels = [
          "**M1** (partie 2) donne la probabilité de panne sous 7 jours, **M3** (partie 3) signale les "
          "comportements anormaux des équipements réseau, **M4** (partie 1) regroupe les logs syslog "
          "en familles d'incidents.\n\n"
+         "Chaque nouvelle alerte part **par e-mail en moins d'une minute**, avec son explication "
+         "(rangée du haut ; boîte de démonstration : http://localhost:8025).\n\n"
+         "Les panneaux de disques couvrent les **2 dernières années** (relevés Backblaze rejoués) ; "
+         "le reste suit la période choisie en haut à droite.\n\n"
          "Format des données attendues par chaque panneau : `docs/format_influxdb.md`.")}},
 ]
+
+ALERTES = 'from(bucket: "${bucket}")\n  |> range(start: -24h)\n' \
+    '  |> filter(fn: (r) => r._measurement == "alertes_envoyees" and r._field == "{champ}")\n  |> group()\n'
+SEUIL_MINUTE = [{"color": "green", "value": None}, {"color": "red", "value": 60}]
+alertes = [
+    rangee("Alertes e-mail (SCRUM-66) — dernières 24 h", 0),
+    stat("Alertes envoyées", ALERTES.replace("{champ}", "nb") + "  |> sum()", {"x": 0, "y": 1, "w": 4, "h": 4},
+         desc="E-mails d'alerte envoyés par le service alerteur (tous modèles)"),
+    stat("Délai médian détection → e-mail", ALERTES.replace("{champ}", "delai_s") + "  |> median()",
+         {"x": 4, "y": 1, "w": 4, "h": 4}, unit="s", decimals=0, steps=SEUIL_MINUTE,
+         desc="Entre le calcul par le pipeline et l'envoi de l'e-mail. Objectif : moins d'une minute"),
+    stat("Délai maximal", ALERTES.replace("{champ}", "delai_s") + "  |> max()",
+         {"x": 8, "y": 1, "w": 4, "h": 4}, unit="s", decimals=0, steps=SEUIL_MINUTE),
+    barchart("Alertes envoyées par modèle",
+             'from(bucket: "${bucket}")\n  |> range(start: -24h)\n'
+             '  |> filter(fn: (r) => r._measurement == "alertes_envoyees" and r._field == "nb")\n'
+             '  |> group(columns: ["modele"])\n  |> sum()\n  |> group()\n'
+             '  |> keep(columns: ["modele", "_value"])\n  |> rename(columns: {_value: "Alertes"})',
+             {"x": 0, "y": 5, "w": 12, "h": 4}, "modele"),
+    table("Dernières alertes envoyées",
+          'from(bucket: "${bucket}")\n  |> range(start: -24h)\n'
+          '  |> filter(fn: (r) => r._measurement == "alertes_envoyees" and r._field != "nb")\n'
+          '  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")\n'
+          '  |> group()\n  |> sort(columns: ["_time"], desc: true)\n  |> limit(n: 20)\n'
+          '  |> keep(columns: ["_time", "modele", "equipement", "titre", "explication", "delai_s"])',
+          {"x": 12, "y": 1, "w": 12, "h": 8},
+          {"_time": "Envoyé", "modele": "Modèle", "equipement": "Équipement", "titre": "Alerte",
+           "explication": "Pourquoi", "delai_s": "Délai (s)"},
+          desc="Contenu des e-mails envoyés (boîte de démonstration : http://localhost:8025)",
+          overrides=[{"matcher": {"id": "byName", "options": "Délai (s)"},
+                      "properties": [{"id": "decimals", "value": 0},
+                                     {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+                                     {"id": "thresholds", "value": {"mode": "absolute", "steps": SEUIL_MINUTE}},
+                                     {"id": "color", "value": {"mode": "thresholds"}}]}]),
+]
+for p in panels:
+    p["gridPos"]["y"] += 9
+panels = alertes + panels
 
 dashboard = {
     "id": None, "uid": "maintenance-predictive",
     "title": "Maintenance prédictive",
     "tags": ["maintenance", "smart", "reseau", "syslog"],
     "timezone": "browser", "editable": True, "graphTooltip": 1,
-    "schemaVersion": 39, "version": 2, "refresh": "",
-    "time": {"from": "now-2y", "to": "now"},
+    "schemaVersion": 39, "version": 3, "refresh": "10s",
+    "time": {"from": "now-1h", "to": "now"},
     "annotations": {"list": []},
     "templating": {"list": [{"name": "bucket", "label": "Bucket InfluxDB", "type": "textbox",
                              "query": "maintenance",
