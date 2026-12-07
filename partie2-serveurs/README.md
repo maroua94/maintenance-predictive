@@ -105,3 +105,21 @@ Chaîne complète sur le cluster (cluster démarré, avril 2026 rejoué dans Kaf
       /tmp/nettoyage_smart.py
 
 Résultat (avril 2026) : 553 055 messages dans Kafka → 553 055 lignes dans `/data/smart/raw` (30 jours, 18 520 disques) → 442 548 lignes dans `/data/smart/clean` (18 519 disques, 56 pannes, 264 lignes `label_7j = 1`).
+
+## M1 en temps réel (`m1/`)
+
+Les conteneurs Spark n'ont pas xgboost : le modèle est exporté en JSON et appliqué en Python pur.
+
+- `m1/exporter_m1.py` : exporte `m1_xgboost.joblib` dans `m1/modele_m1.json` (300 arbres, seuil, variables, libellés) et vérifie le résultat contre xgboost (`--verifier ~/data/backblaze/clean`). Résultat : 192 662 lignes, écart maximal 2,7e-07 sur les probabilités et 1,7e-06 sur les valeurs SHAP.
+- `m1/predicteur_m1.py` : prédiction et valeurs SHAP exactes (Shapley par arbre, comme TreeExplainer), calculées seulement pour les alertes.
+- `m1/m1_streaming.py` : branché dans `partie1-infra/streaming/pipeline_streaming.py` avec `--m1`. Pour chaque lot de `servers-smart`, garde les 7 derniers relevés de chaque disque, calcule les 11 variables comme à l'entraînement et écrit dans InfluxDB (`predictions_panne` : `proba_panne_7j`, `alerte`, `top_causes`).
+
+L'historique est gardé en mémoire : après un redémarrage, les variations sur 7 jours valent 0 pendant les 7 premiers relevés de chaque disque.
+
+Démo (machine de 16 Go : plateforme allégée) :
+
+    docker compose up -d streaming spark-worker1 datanode1 datanode2 grafana
+    python partie2-serveurs/collecte/rejeu_backblaze.py --kafka localhost:9092 --intervalle 10 \
+      --fichiers "$HOME/data/backblaze/data_Q2_2026/2026-04-*.csv"
+
+Résultat sur avril 2026 : par exemple, un lot de 147 611 relevés traité avec 42 alertes, affichées dans le panneau « Disques les plus à risque (M1) » de Grafana.
