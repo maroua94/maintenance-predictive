@@ -5,16 +5,20 @@ Les jobs acceptent trois formes de données SMART et les ramènent toutes au for
 commun du projet (docs/format_json.md), aplati :
     device_id, date, label, model, smart_*_raw
   - Parquet nettoyé de la partie 2 (HDFS)        -> déjà proche, juste vérifié
-  - messages Kafka décodés (metrics.*, meta.*)   -> aplatis
+  - messages Kafka décodés (metrics.*, meta.*)   -> aplatis (structures ou dictionnaires)
   - CSV Backblaze bruts (serial_number, failure)  -> renommés
 """
 
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
+from pyspark.sql.types import MapType
 
 HDFS = "hdfs://namenode:9000"
 
 RENOMMAGES_BACKBLAZE = {"serial_number": "device_id", "failure": "label"}
+# Clés lues quand metrics / meta sont des dictionnaires (MapType), comme dans le job Spark Streaming
+ATTRIBUTS_SMART = ["smart_5_raw", "smart_9_raw", "smart_187_raw", "smart_194_raw", "smart_197_raw", "smart_198_raw"]
+CHAMPS_META = ["model", "capacity_bytes"]
 
 
 def session(nom: str) -> SparkSession:
@@ -31,12 +35,19 @@ def session(nom: str) -> SparkSession:
     return spark
 
 
+def _deplier(df: DataFrame, colonne: str, cles: list) -> DataFrame:
+    """metrics / meta -> une colonne par clé (structure : toutes ses clés ; dictionnaire : `cles`)."""
+    type_ = df.schema[colonne].dataType
+    noms = cles if isinstance(type_, MapType) else type_.fieldNames()
+    noms = [c for c in noms if c not in df.columns]
+    return df.select("*", *[F.col(colonne)[c].alias(c) for c in noms]).drop(colonne)
+
+
 def normaliser(df: DataFrame) -> DataFrame:
     if "metrics" in df.columns:
-        df = df.select("*", "metrics.*").drop("metrics")
+        df = _deplier(df, "metrics", ATTRIBUTS_SMART)
     if "meta" in df.columns:
-        champs = [c for c in df.schema["meta"].dataType.fieldNames() if c not in df.columns]
-        df = df.select("*", *[F.col(f"meta.{c}").alias(c) for c in champs]).drop("meta")
+        df = _deplier(df, "meta", CHAMPS_META)
     for ancien, nouveau in RENOMMAGES_BACKBLAZE.items():
         if ancien in df.columns and nouveau not in df.columns:
             df = df.withColumnRenamed(ancien, nouveau)
