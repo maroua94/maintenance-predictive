@@ -1,4 +1,4 @@
-# Partie 4 — InfluxDB + Grafana (SCRUM-18)
+# Partie 4 — InfluxDB + Grafana (SCRUM-18) et alertes e-mail (SCRUM-66)
 # Versions figées volontairement (pas de "latest"), comme le cluster de la partie 1.
 #
 #   cd partie4-restitution
@@ -49,6 +49,10 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      # Le dashboard s'ouvre directement ; consultation sans compte (lecture seule) pour la démo
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/maintenance-predictive.json
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       # Lues par grafana/provisioning/datasources/influxdb.yml
       INFLUXDB_ORG: ${INFLUXDB_ORG:-ensa}
       INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-maintenance}
@@ -58,8 +62,51 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
 
+  # ---------------- ALERTES E-MAIL (SCRUM-66) ----------------
+  # Boîte de réception de démonstration : tous les e-mails envoyés sont visibles sur http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.29.6
+    container_name: mailpit
+    hostname: mailpit
+    ports:
+      - "8025:8025"
+
+  # Lit les sorties des modèles dans InfluxDB toutes les 10 s et envoie les alertes expliquées
+  alerteur:
+    image: python:3.11-slim
+    container_name: alerteur
+    hostname: alerteur
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-maintenance-token-dev}
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-ensa}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-maintenance}
+      # Par défaut : Mailpit. Pour de vrais e-mails (ex. Gmail), voir .env.example
+      SMTP_HOTE: ${SMTP_HOTE:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_TLS: ${SMTP_TLS:-non}
+      SMTP_UTILISATEUR: ${SMTP_UTILISATEUR:-}
+      SMTP_MOT_DE_PASSE: ${SMTP_MOT_DE_PASSE:-}
+      ALERTES_EXPEDITEUR: ${ALERTES_EXPEDITEUR:-Maintenance prédictive <alertes@maintenance-predictive.local>}
+      ALERTES_DESTINATAIRES: ${ALERTES_DESTINATAIRES:-equipe@maintenance-predictive.local}
+      ALERTES_RELANCE_MIN: ${ALERTES_RELANCE_MIN:-360}
+      GRAFANA_URL: ${GRAFANA_URL:-http://localhost:3000}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./alertes:/opt/alertes:ro
+      - ./spark:/opt/partie4:ro
+      - alerteur-etat:/etat
+    command: python /opt/alertes/alerteur.py
+    restart: unless-stopped
+
 # ---------------- Volumes (données et dashboards conservés au redémarrage) ----------------
 volumes:
   influxdb-data:
   influxdb-config:
   grafana-data:
+  alerteur-etat:
