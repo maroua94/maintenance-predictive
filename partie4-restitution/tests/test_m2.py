@@ -53,3 +53,27 @@ def test_seuil(spark):
     assert courbe[6]["rappel"] == 75.0
     assert courbe[2]["anticipation_mediane_jours"] == 1
     assert choisir(list(courbe.values()), "f2")["seuil"] == 6
+
+
+def test_normaliser_messages_du_streaming(spark):
+    """metrics et meta sont des dictionnaires (MapType) dans pipeline_streaming.py."""
+    from commun import normaliser
+    schema = ("device_id STRING, event_time TIMESTAMP, label INT, "
+              "metrics MAP<STRING, DOUBLE>, meta MAP<STRING, STRING>")
+    from datetime import datetime
+    df = spark.createDataFrame([("ZA1", datetime(2026, 4, 18), None, {"smart_5_raw": 8.0},
+                                 {"model": "ST12000NM0008"})], schema)
+    r = normaliser(df).first()
+    assert (r.date, r.label, r.smart_5_raw, r.smart_197_raw, r.model) == \
+        (date(2026, 4, 18), 0, 8.0, None, "ST12000NM0008")
+
+
+def test_explication_des_alertes(spark):
+    from predire_rul import SANS_CAUSE, expliquer
+    schema = ("device_id STRING, alerte INT, smart_5 DOUBLE, smart_5_hausse7 DOUBLE, "
+              "smart_197 DOUBLE, smart_197_hausse7 DOUBLE")
+    df = spark.createDataFrame([("A", 1, 128.0, 96.0, 16.0, 16.0), ("B", 1, 0.0, 0.0, 0.0, 0.0),
+                                ("C", 0, 50.0, 50.0, 0.0, 0.0)], schema)
+    r = {x.device_id: x.explication for x in expliquer(df).collect()}
+    assert r["A"] == "secteurs réalloués : 128 (+96 en 7 j) ; secteurs en attente : 16 (+16 en 7 j)"
+    assert r["B"] == SANS_CAUSE and r["C"] is None
