@@ -1,0 +1,1 @@
+{"seuil_jours": 27, "horizon_jours": 7, "critere": "f2", "precision": 9.1, "rappel": 16.9, "f1": 11.9, "f2": 14.5, "detection_pct": 33.0, "fausses_alertes_pct": 0.4, "anticipation_mediane_jours": 16, "date": "2026-12-09T17:46:35+00:00"}

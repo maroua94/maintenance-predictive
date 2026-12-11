@@ -220,13 +220,21 @@ __marimo__/
 .streamlit/secrets.toml
 
 # --- Projet ---
-data/
-*.csv
+# Données volumineuses et fichiers bruts
 *.zip
 *.pkl
 *.joblib
 .env
 *.log
-*.parquet
 *.jsonl
+
+# Données Backblaze : autoriser les données préparées
+!data/
+!data/donnees_backblaze/
+!data/donnees_backblaze/**/
+
+# Exclure les fichiers temporaires Hadoop
+*.crc
+
+# Exception pour le scénario réseau
 !partie3-reseau/gns3/scenarios_m4.csv
