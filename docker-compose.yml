@@ -5,7 +5,10 @@
 #
 # Démarre le cluster de la partie 1 (Kafka, HDFS, Spark, collecteur syslog),
 # InfluxDB, Grafana et les alertes e-mail de la partie 4, puis le job Spark Streaming
-# avec M4 et M2 (M2 s'active dès que son modèle est publié : partie4-restitution/scripts/entrainer_m2.sh).
+# avec les 4 modèles M1, M2, M3 et M4 (M2 s'active dès que son modèle est publié :
+# partie4-restitution/scripts/entrainer_m2.sh).
+#
+# Identifiants personnalisés : copier .env.example en .env à la racine (lu par tous les services).
 # Grafana : http://localhost:3000   InfluxDB : http://localhost:8086   E-mails : http://localhost:8025
 # Spark : http://localhost:8080     HDFS : http://localhost:9870
 
@@ -17,7 +20,7 @@ include:
 
 services:
 
-  # ---------------- JOB SPARK STREAMING (Kafka -> HDFS, M4 et M2 -> InfluxDB) ----------------
+  # ---------------- JOB SPARK STREAMING (Kafka -> HDFS, M1, M2, M3 et M4 -> InfluxDB) ----------------
   streaming:
     # apache/spark:3.5.1 + numpy (M2), voir partie1-infra/streaming/Dockerfile
     build: ./partie1-infra/streaming
@@ -39,6 +42,8 @@ services:
       - ./partie1-infra/streaming:/opt/streaming:ro
       - ./partie1-infra/m4:/opt/m4:ro
       - ./partie4-restitution/spark:/opt/partie4:ro
+      - ./partie2-serveurs/m1:/opt/partie2_m1:ro
+      - ./partie3-reseau/detection:/opt/partie3_m3:ro
     # Le driver tourne dans ce conteneur : les workers le joignent par son nom
     command: >
       /opt/spark/bin/spark-submit
@@ -46,6 +51,6 @@ services:
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
       --conf spark.jars.ivy=/tmp/.ivy2
       --conf spark.driver.host=streaming
-      /opt/streaming/pipeline_streaming.py --sortie hdfs --m4 --m2
+      /opt/streaming/pipeline_streaming.py --sortie hdfs --m4 --m2 --m1 --m3
     # HDFS peut être encore en safe mode au premier démarrage : on réessaie
     restart: on-failure

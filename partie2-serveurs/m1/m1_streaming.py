@@ -16,6 +16,7 @@ les premiers jours d'un disque à l'entraînement.
 
 import json
 import os
+import time
 
 from pyspark import SparkFiles
 from pyspark.sql import Window
@@ -118,8 +119,11 @@ class TraitementM1:
             self.historique.unpersist()
         self.historique = historique
 
+        detecte_a = int(time.time())
         lignes = [ligne("predictions_panne", {"device_id": r["device_id"], "model": r["model"]},
-                        {"proba_panne_7j": r["proba"], "alerte": r["alerte"], "top_causes": r["top_causes"]},
+                        {"proba_panne_7j": r["proba"], "alerte": r["alerte"],
+                         "explication": f"Causes principales : {r['top_causes']}" if r["top_causes"] else None,
+                         "detecte_a": detecte_a},
                         minuit(r["date"]))
                   for r in resultats]
         print(f"M1, lot {numero} : {len(resultats)} relevés, {sum(r['alerte'] for r in resultats)} alertes",
