@@ -148,11 +148,14 @@ Résultat attendu : un tableau contenant le texte du fichier.
 
 ---
 
-## Évolutions prévues
+## Réalisé par sprint
 
-- **S2** : passage sur 3 nœuds, persistance Kafka, CI/CD GitHub Actions, logs syslog vers Kafka
-- **S3** : squelette du job Spark Streaming, modèle M4 (analyse des logs)
-- **S4** : intégration de tous les modèles dans Spark Streaming
+| Sprint | Réalisé |
+|---|---|
+| S1 | Cluster Kafka, HDFS et Spark, format JSON commun, Jira et GitHub |
+| S2 | Persistance Kafka, CI GitHub Actions (3 vérifications), collecteur syslog vers Kafka |
+| S3 | Job Spark Streaming vers HDFS (SCRUM-47), modèle M4 (SCRUM-43 à 46) |
+| S4 | M4 dans le streaming (SCRUM-59), plateforme en une commande, intégration de M1, M2 et M3 |
 
 ---
 
@@ -219,9 +222,10 @@ docker exec -it spark-master /opt/spark/bin/spark-submit \
 Vérification : `docker exec namenode hdfs dfs -ls -R /data/stream/messages`
 ## Lancer la plateforme
 
-Depuis la racine du dépôt, une seule commande démarre tout (cluster Kafka, HDFS, Spark, collecteur syslog, InfluxDB, Grafana, alertes e-mail et job Spark Streaming avec M4 et M2) :
+Depuis la racine du dépôt, une seule commande démarre tout (cluster Kafka, HDFS, Spark, collecteur syslog, InfluxDB, Grafana, alertes e-mail et job Spark Streaming avec M1, M2, M3 et M4) :
 
 ```bash
+cp .env.example .env   # facultatif : identifiants personnalisés (voir .env.example)
 docker compose up -d
 ```
 
@@ -233,6 +237,49 @@ docker compose up -d
 | Spark | http://localhost:8080 |
 | HDFS | http://localhost:9870 |
 
-Suivre le job : `docker logs -f streaming`. Tout arrêter : `docker compose down`.
+Suivre le job : `docker logs -f streaming`. Tout arrêter sans perdre les données : `docker compose stop` (ou `docker compose down`). `docker compose down -v` supprime les données.
 M2 s'active quand son modèle est publié dans HDFS : `./partie4-restitution/scripts/entrainer_m2.sh` (voir le README de la partie 4).
 Rejouer des messages réels sans GNS3 : `python partie1-infra/rejeu/rejeu_reseau.py --donnees <dossier Parquet> --vitesse 5` (voir `--help`).
+
+---
+
+## Modèle M4 : classement des logs syslog (SCRUM-43 à 46, SCRUM-59)
+
+M4 range chaque log syslog des routeurs dans une famille d'incident : interface / lien, voisinage OSPF, redémarrage, configuration, sécurité / connexion, ressources CPU / mémoire. Les logs réels n'ont pas d'étiquette : le modèle est **non supervisé**.
+
+| Étape | Fichier | Rôle |
+|---|---|---|
+| Données simulées | `m4/generer_logs.py` | 600 logs Cisco simulés, 6 familles |
+| Nettoyage | `m4/pretraitement.py` | retire gravité, IP, interfaces, utilisateurs, processus et chiffres |
+| Comparaison | `m4/comparer_modeles.py` | K-Means, clustering hiérarchique et DBSCAN (silhouette, pureté, ARI) |
+| Entraînement | `m4/entrainer_m4.py` | TF-IDF + K-Means, nom de chaque groupe = famille majoritaire |
+| Logs réels | `m4/etiqueter_reels.py` | étiquette les logs GNS3 avec les scénarios de la partie 3, pour l'évaluation seulement |
+| Évaluation | `m4/evaluer_reels.py`, `m4/test2_reels.py` | test 1 et test 2 sur les logs réels |
+| Temps réel | `m4/exporter_m4.py`, `m4/classeur_m4.py`, `m4/modele_m4.json` | modèle exporté en JSON et appliqué en Python pur dans le job streaming (`--m4`) |
+
+**Pourquoi K-Means** : les trois méthodes forment de bons groupes, mais seul K-Means sait classer un **nouveau** log (`predict`), ce qu'exige le temps réel.
+
+**Résultats** (détail dans `m4/resultats/`) :
+
+| Test | Données | Logs bien classés |
+|---|---|---|
+| Logs simulés (k = 10) | 600 logs simulés | 92,5 % |
+| Test 1 | entraîné sur le simulé, testé sur 203 logs réels | 161/203 (79,3 %) |
+| **Test 2 final (k = 15)** | entraîné sur 600 simulés + 83 réels (essai 1), testé sur 81 réels (essai 2) | **78/81 (96,3 %)** |
+
+- **k = 15** est choisi sur l'essai 1 (96,4 % contre 78,3 % au mieux pour k ≤ 14), jamais sur l'essai 2, qui sert de test.
+- Erreur restante : `Configured from memory` (un redémarrage) est classé en configuration, car M4 lit chaque message seul, sans contexte.
+
+**Pourquoi un export JSON** : les conteneurs Spark n'ont pas scikit-learn (et utilisent Python 3.8). Le vocabulaire, les poids IDF et les 15 centres sont exportés dans `modele_m4.json`, puis `classeur_m4.py` les applique sans aucune bibliothèque. Les résultats vont dans InfluxDB (`incidents_syslog`).
+
+Réentraîner (facultatif, sur une machine avec scikit-learn) :
+
+```bash
+cd partie1-infra/m4
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python generer_logs.py                       # 600 logs simulés
+python etiqueter_reels.py --logs <Parquet>   # logs réels exportés de HDFS (données hors Git)
+python test2_reels.py                        # choix de k sur l'essai 1, test sur l'essai 2
+python exporter_m4.py                        # met à jour modele_m4.json
+```

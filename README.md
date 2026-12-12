@@ -1,483 +1,241 @@
+# Plateforme Big Data de maintenance prédictive des serveurs et équipements réseau
 
-# Plateforme Big Data de Maintenance Prédictive des Serveurs et Équipements Réseau
+Projet du module **IA & Big Data**, ENSA Marrakech, filière RSSP, décembre 2026.
+Encadrant : **Pr. Hamada El Kabtane**.
 
-## 1. Présentation du projet
-
-Ce projet consiste à concevoir et à développer une plateforme Big Data dédiée à la maintenance prédictive des serveurs et des équipements réseau.
-
-Dans une infrastructure informatique, une panne matérielle ou un dysfonctionnement réseau peut provoquer une interruption de service, une perte de données et des coûts importants de maintenance.
-
-Les approches traditionnelles reposent principalement sur la maintenance corrective, réalisée après l'apparition d'une panne, ou sur la maintenance préventive, organisée à intervalles réguliers.
-
-La maintenance prédictive propose une approche différente : exploiter les données historiques et les données de supervision afin d'identifier les signes précurseurs d'une défaillance, de détecter les comportements anormaux et d'aider les administrateurs à intervenir avant qu'une panne ne survienne.
-
-L'objectif de ce projet est donc de mettre en place une chaîne complète de collecte, de transport, de stockage, de traitement et d'analyse des données, intégrant plusieurs modèles de Machine Learning et un système de visualisation et d'alerting.
-
-## 2. Objectifs du projet
-
-Les principaux objectifs sont :
-
-- Collecter les données provenant des serveurs et des équipements réseau.
-- Exploiter les données SMART des disques durs afin d'anticiper les pannes matérielles.
-- Mettre en place une architecture Big Data permettant de traiter des volumes importants de données.
-- Détecter les anomalies dans le comportement des équipements réseau.
-- Analyser et regrouper les messages Syslog afin de faciliter l'identification des incidents.
-- Estimer le temps restant avant une panne de disque.
-- Centraliser les résultats des modèles dans une base de données adaptée aux séries temporelles.
-- Présenter les résultats dans des tableaux de bord Grafana.
-- Déclencher des alertes afin d'informer les administrateurs des situations à risque.
-
-## 3. Architecture globale
-
-La plateforme repose sur une architecture distribuée organisée autour de plusieurs composants complémentaires.
-
-### 3.1 Chaîne de traitement des données
-
-Le fonctionnement global suit les étapes suivantes :
-
-1. **Collecte des données :** récupération des données SMART des disques, des métriques réseau et des messages Syslog.
-2. **Transport des données :** Kafka assure la transmission des événements dans les différents flux.
-3. **Traitement Big Data :** Spark Structured Streaming permet de lire, transformer et traiter les données.
-4. **Stockage distribué :** HDFS conserve les données historiques sous forme de fichiers Parquet.
-5. **Analyse intelligente :** les modèles de Machine Learning réalisent la prédiction des pannes, l'estimation du temps restant et la détection des anomalies.
-6. **Stockage des résultats :** InfluxDB centralise les résultats nécessaires à la supervision.
-7. **Visualisation :** Grafana présente les indicateurs, les prédictions et les alertes.
-8. **Notification :** un système d'alerting transmet les alertes par e-mail.
-
-### 3.2 Schéma logique de l'architecture
-
-```text
-          SOURCES DE DONNÉES
-                   |
-       +-----------+-----------+
-       |           |           |
-   Données       Données     Messages
-    SMART        Réseau       Syslog
-       |           |           |
-       +-----------+-----------+
-                   |
-                 KAFKA
-                   |
-        SPARK STRUCTURED STREAMING
-                   |
-          +--------+--------+
-          |                 |
-         HDFS          TRAITEMENTS
-      (Parquet)        ET ANALYSES
-                            |
-                 +----------+----------+
-                 |          |          |
-                M1         M2         M3 / M4
-                 |          |          |
-                 +----------+----------+
-                            |
-                         INFLUXDB
-                            |
-                         GRAFANA
-                            |
-                     SYSTÈME D'ALERTES
-                            |
-                         E-MAIL
-```
-
-Ce schéma représente le flux logique général de la plateforme. Les traitements et les modèles sont organisés selon les différentes parties du projet.
-
-## 4. Organisation du projet
-
-Le projet est divisé en quatre parties complémentaires.
-
-### Partie 1 — Infrastructure Big Data
-
-Dossier : `partie1-infra/`
-
-Cette partie concerne la mise en place de l'environnement Big Data et des composants nécessaires au fonctionnement de la plateforme.
-
-Principales responsabilités :
-
-- Préparation de l'environnement d'exécution.
-- Mise en place de l'architecture distribuée.
-- Configuration des services Kafka, Spark et HDFS.
-- Gestion des flux de données.
-- Intégration des composants nécessaires au fonctionnement global.
-- Mise en place de la chaîne de streaming.
-
-Technologies principales :
-
-- Docker et Docker Compose
-- Apache Kafka
-- Apache Spark
-- HDFS
-- Python
-
-### Partie 2 — Serveurs et prédiction des pannes
-
-Dossier : `partie2-serveurs/`
-
-Cette partie est consacrée à l'analyse des données SMART des disques durs et à la prédiction des pannes matérielles.
-
-La source principale des données est le jeu de données Backblaze, qui contient des informations sur l'état des disques et leurs attributs SMART.
-
-Les principales étapes sont :
-
-- Téléchargement des données Backblaze.
-- Rejeu des données dans Kafka.
-- Stockage des données dans HDFS.
-- Nettoyage et préparation des données avec Spark.
-- Création de l'étiquette `label_7j`, qui indique si une panne est susceptible de survenir dans les sept jours.
-- Exploration des attributs SMART.
-- Entraînement et comparaison de plusieurs modèles de Machine Learning.
-- Explication des prédictions avec SHAP.
-- Intégration du modèle M1 dans le traitement en streaming.
-
-#### Modèle M1 — Prédiction des pannes
-
-M1 prédit si un disque risque de tomber en panne dans les sept prochains jours.
-
-Quatre modèles ont été comparés :
-
-- Régression logistique
-- Random Forest
-- XGBoost
-- MLP
-
-XGBoost a été retenu sur la base de la PR-AUC et de sa compatibilité avec les explications SHAP.
-
-Résultat obtenu sur le jeu de test :
-
-- 81 disques détectés parmi 102 disques en panne.
-- Taux de détection : environ 79 %.
-- PR-AUC : 0,133.
-- Seuil de décision : 0,3.
-
-SHAP permet d'identifier les principales variables ayant contribué à chaque alerte, notamment l'évolution des erreurs non corrigibles et les secteurs réalloués ou en attente.
-
-#### Modèle M2 — Estimation du temps restant avant panne
-
-M2 vise à estimer le nombre de jours restants avant la défaillance d'un disque.
-
-Plusieurs approches de régression ont été étudiées :
-
-- Régression linéaire
-- Random Forest
-- Gradient Boosting
-
-La régression linéaire a été retenue avec une MAE de 2,7 jours, selon l'évaluation réalisée dans le projet.
-
-### Partie 3 — Supervision et détection des anomalies réseau
-
-Dossier : `partie3-reseau/`
-
-Cette partie concerne la surveillance du comportement des équipements réseau et l'identification des situations anormales.
-
-Les données réseau sont exploitées à partir de l'environnement de simulation et des mécanismes de supervision.
-
-Les principales activités comprennent :
-
-- Mise en place d'une topologie réseau avec GNS3.
-- Collecte des métriques réseau.
-- Exploitation des données SNMP.
-- Collecte et analyse des messages Syslog.
-- Préparation des données destinées aux modèles.
-- Détection des comportements inhabituels.
-- Identification des familles d'incidents.
-
-Deux modèles sont utilisés :
-
-#### Modèle M3 — Détection des anomalies réseau
-
-M3 utilise l'algorithme Isolation Forest afin d'identifier les comportements inhabituels dans les données réseau.
-
-Il permet de repérer des observations qui s'écartent du fonctionnement habituel du réseau.
-
-#### Modèle M4 — Classification des messages Syslog
-
-M4 exploite les messages Syslog afin de regrouper les événements similaires.
-
-La méthode utilisée repose sur :
-
-- TF-IDF pour la représentation numérique des messages.
-- K-Means pour le regroupement des messages en familles d'incidents.
-
-L'objectif est de faciliter l'analyse des journaux et l'identification des événements récurrents.
-
-### Partie 4 — Restitution, visualisation et alerting
-
-Dossier : `partie4-restitution/`
-
-Cette partie concerne la présentation des résultats et leur exploitation par les administrateurs.
-
-Les résultats produits par les différents traitements et modèles sont centralisés afin de permettre leur visualisation.
-
-Les principales fonctionnalités sont :
-
-- Présentation des résultats des modèles.
-- Visualisation des risques de panne.
-- Affichage des alertes liées aux disques.
-- Présentation des indicateurs de supervision réseau.
-- Exploitation des résultats de détection des anomalies.
-- Affichage des informations utiles à l'analyse des incidents.
-- Envoi de notifications par e-mail.
-
-Technologies principales :
-
-- InfluxDB
-- Grafana
-- Mailpit
-
-Grafana permet de consulter les indicateurs et les résultats de la maintenance prédictive.
-
-Mailpit permet de visualiser et de vérifier les notifications e-mail générées par la plateforme pendant les démonstrations.
-
-## 5. Technologies utilisées
-
-| Technologie | Rôle dans le projet |
-|---|---|
-| Python | Développement des scripts et des traitements |
-| Apache Kafka | Transport des flux de données |
-| Apache Spark | Traitement et transformation des données |
-| HDFS | Stockage distribué des données historiques |
-| Parquet | Format de stockage des données traitées |
-| Docker | Conteneurisation des services |
-| Docker Compose | Orchestration des conteneurs |
-| GNS3 | Simulation de l'infrastructure réseau |
-| SNMP | Collecte des informations de supervision réseau |
-| Syslog | Collecte des journaux système et réseau |
-| Scikit-learn | Modèles de Machine Learning |
-| XGBoost | Prédiction des pannes de disques |
-| SHAP | Explication des prédictions |
-| InfluxDB | Stockage des résultats temporels |
-| Grafana | Visualisation et supervision |
-| Mailpit | Vérification des notifications e-mail |
-| Git et GitHub | Gestion du code source et collaboration |
-| GitHub Actions | Automatisation des workflows CI/CD |
-| Jira | Organisation du travail en équipe avec Scrum |
-
-## 6. Organisation du dépôt
-
-```text
-maintenance-predictive/
-│
-├── partie1-infra/
-│   └── Infrastructure Big Data,
-│       configuration et streaming
-│
-├── partie2-serveurs/
-│   ├── scripts/
-│   ├── collecte/
-│   ├── traitement/
-│   ├── notebooks/
-│   ├── m1/
-│   ├── resultats/
-│   └── README.md
-│
-├── partie3-reseau/
-│   └── Simulation réseau,
-│       collecte et modèles M3/M4
-│
-├── partie4-restitution/
-│   └── Visualisation,
-│       tableaux de bord et alerting
-│
-├── docs/
-│   └── Documentation et formats communs
-│
-├── docker-compose.yml
-│
-└── README.md
-```
-
-Cette arborescence présente l'organisation générale attendue du dépôt. Chaque partie possède son propre README détaillant ses scripts, ses dépendances et son utilisation.
-
-## 7. Installation et prérequis
-
-### 7.1 Prérequis
-
-Avant de démarrer la plateforme, les outils suivants sont nécessaires :
-
-- Linux ou environnement compatible.
-- Docker.
-- Docker Compose.
-- Python 3.
-- Java 11 ou 17 pour les traitements Spark concernés.
-- Git.
-- Ressources suffisantes pour exécuter les différents conteneurs.
-
-La configuration exacte dépend des ressources disponibles sur la machine.
-
-### 7.2 Récupération du projet
-
-```bash
-git clone <URL_DU_DEPOT>
-cd maintenance-predictive
-```
-
-### 7.3 Installation de l'environnement Python
-
-Pour la partie Python, il est recommandé de créer un environnement virtuel :
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Les dépendances sont à installer selon les fichiers `requirements.txt` présents dans les différentes parties.
-
-Exemple pour la partie serveurs :
-
-```bash
-pip install -r partie2-serveurs/requirements.txt
-```
-
-### 7.4 Démarrage de l'infrastructure
-
-Depuis la racine du projet, si le fichier Docker Compose est configuré :
-
-```bash
-docker compose up -d
-```
-
-Vérifier ensuite l'état des conteneurs :
-
-```bash
-docker compose ps
-```
-
-Pour consulter les journaux :
-
-```bash
-docker compose logs -f
-```
-
-La disponibilité des services dépend de leur configuration et de l'ordre de démarrage nécessaire à chaque composant.
-
-## 8. Fonctionnement général de la plateforme
-
-Le fonctionnement global peut être résumé en plusieurs phases.
-
-### Phase 1 — Collecte
-
-Les données sont récupérées depuis les différentes sources :
-
-- Backblaze pour les données SMART.
-- GNS3 et les mécanismes de supervision pour les données réseau.
-- Syslog pour les journaux d'événements.
-
-### Phase 2 — Transport et stockage
-
-Kafka assure le transport des événements.
-
-Spark consomme les flux et effectue les traitements nécessaires.
-
-Les données historiques sont conservées dans HDFS, notamment sous forme de fichiers Parquet.
-
-### Phase 3 — Analyse et prédiction
-
-Les modèles réalisent leurs tâches respectives :
-
-- M1 : prédiction des pannes de disques dans les sept jours.
-- M2 : estimation du temps restant avant une panne de disque.
-- M3 : détection des anomalies réseau.
-- M4 : regroupement des messages Syslog en familles d'incidents.
-
-### Phase 4 — Restitution
-
-Les résultats sont envoyés vers InfluxDB.
-
-Grafana permet de consulter les tableaux de bord et les indicateurs.
-
-Le système d'alerting peut générer des notifications e-mail lorsqu'une situation nécessite une intervention.
-
-## 9. Résultats obtenus
-
-Les résultats suivants concernent les expérimentations documentées dans les différentes parties du projet.
-
-### 9.1 Résultats de la partie serveurs
-
-Sur la période d'entraînement d'avril 2025 à mars 2026 :
-
-- 6 716 215 relevés SMART.
-- 19 041 disques.
-- 511 pannes.
-- 3 049 lignes avec `label_7j = 1`.
-
-Sur le jeu de test de M1 :
-
-- 81 pannes détectées sur 102.
-- PR-AUC de 0,133.
-- Précision de 0,112.
-
-### 9.2 Résultats de la chaîne Kafka et HDFS
-
-Lors du rejeu des données d'avril 2026 :
-
-- 553 055 messages envoyés dans Kafka.
-- 553 055 lignes stockées dans HDFS.
-- 442 548 lignes après nettoyage.
-- 18 519 disques conservés.
-- 56 pannes identifiées.
-
-### 9.3 Résultats de l'intégration M1
-
-Pendant la démonstration d'avril 2026 :
-
-- 147 611 relevés traités.
-- 42 alertes générées.
-- Délai moyen d'envoi des e-mails : 14 secondes.
-- Délai maximal mesuré : 29 secondes.
-
-Les alertes sont consultables dans Grafana et les e-mails de démonstration dans Mailpit.
-
-## 10. Limites du projet
-
-Malgré les résultats obtenus, certaines limites ont été identifiées :
-
-- Le modèle M1 est actuellement limité au modèle de disque ST12000NM0008.
-- La précision de M1 reste limitée, avec un nombre de fausses alertes à prendre en compte.
-- L'historique des sept derniers relevés utilisé par le streaming M1 est conservé en mémoire et est réinitialisé après un redémarrage.
-- Le réentraînement automatique des modèles n'est pas encore intégré.
-- La partie réseau repose sur un environnement de simulation ; les résultats doivent être confirmés sur une infrastructure réelle.
-- L'estimation du temps restant avant panne par M2 reste moins précise à l'approche de la panne.
-
-## 11. Perspectives d'amélioration
-
-Plusieurs améliorations peuvent être envisagées :
-
-- Étendre M1 à plusieurs modèles de disques.
-- Enrichir les données d'entraînement avec davantage de pannes réelles.
-- Améliorer la précision des modèles et réduire les fausses alertes.
-- Mettre en place un mécanisme de réentraînement automatique.
-- Persister l'historique des relevés afin de le conserver après un redémarrage.
-- Tester la détection réseau sur une infrastructure réelle.
-- Améliorer les tableaux de bord et les indicateurs de supervision.
-- Déployer la plateforme sur un cluster disposant de ressources plus importantes.
-
-## 12. Gestion du projet et collaboration
-
-Le développement a été organisé en équipe selon une approche Scrum.
-
-Les tâches ont été réparties en plusieurs parties afin de permettre le développement parallèle des différents composants.
-
-Les outils de collaboration utilisés comprennent :
-
-- Git et GitHub pour la gestion du code source.
-- Les branches Git pour isoler les développements.
-- Les Pull Requests pour intégrer les modifications.
-- Jira pour organiser les tâches et les sprints.
-- GitHub Actions pour l'automatisation de certains workflows.
-
-Chaque membre est responsable d'une partie du projet, tout en assurant l'intégration de son travail dans l'architecture globale.
-
-## 13. Conclusion
-
-Ce projet met en œuvre une plateforme Big Data de maintenance prédictive destinée à améliorer la supervision des serveurs et des équipements réseau.
-
-En combinant les technologies de collecte et de traitement des données avec des modèles de Machine Learning, la plateforme permet d'exploiter les données SMART, de détecter les anomalies réseau, de regrouper les événements Syslog et d'estimer le temps restant avant certaines défaillances.
-
-L'intégration de Kafka, Spark, HDFS, InfluxDB et Grafana permet de construire une chaîne de traitement allant de la collecte des données jusqu'à leur restitution.
-
-Ce travail constitue une base pour une solution de maintenance prédictive évolutive, qui pourra être enrichie par davantage de données, de nouveaux modèles et une intégration sur une infrastructure réelle.
+La plateforme surveille des **disques de serveurs** et des **routeurs**, et prévient **avant la panne**. Les données arrivent en continu dans Kafka, Spark Streaming applique **4 modèles d'IA** en temps réel, HDFS archive tout, InfluxDB garde les résultats, Grafana les affiche et une **alerte e-mail expliquée** part en moins d'une minute. Toute la plateforme se lance avec **une seule commande**.
 
 ---
 
-**Projet académique — Maintenance prédictive des serveurs et équipements réseau**
+## Livrables
 
+| Livrable | Emplacement |
+|---|---|
+| Rapport | [`livrables/Rapport_maintenance_predictive.pdf`](livrables/Rapport_maintenance_predictive.pdf) |
+| Présentation | [`livrables/Presentation_maintenance_predictive.pdf`](livrables/Presentation_maintenance_predictive.pdf) |
+| Vidéo de démonstration | https://drive.google.com/file/d/1xVbHT9z3vlmymwhDkM77ICtxBQdXnh_P/view?usp=sharing |
+| Code source | ce dépôt : https://github.com/maroua94/maintenance-predictive |
+
+---
+
+## Équipe et répartition
+
+Chaque membre est responsable d'une partie Big Data **et** d'un modèle d'IA.
+
+| Partie | Dossier | Responsable | Big Data / DevOps | Modèle d'IA |
+|---|---|---|---|---|
+| 1. Infrastructure & DevOps | [`partie1-infra/`](partie1-infra/) | Maroua Ettouri (Scrum Master) | Cluster Kafka, HDFS, Spark ; CI ; collecteur syslog ; job Spark Streaming ; plateforme en une commande | **M4** : classement des logs syslog (TF-IDF + K-Means) |
+| 2. Serveurs | [`partie2-serveurs/`](partie2-serveurs/) | Imane El Moutanabbih | Backblaze → Kafka → HDFS, nettoyage Spark | **M1** : panne de disque dans 7 jours (XGBoost + SHAP) |
+| 3. Réseau | [`partie3-reseau/`](partie3-reseau/) | Marwa Rsaim | Topologie GNS3, collecte SNMP et syslog, simulateur | **M3** : détection d'anomalies réseau (Isolation Forest) |
+| 4. Restitution | [`partie4-restitution/`](partie4-restitution/) | Hamza El Ouskini | InfluxDB, Grafana, alertes e-mail, Spark SQL | **M2** : jours restants avant la panne (régression, Spark MLlib) |
+
+Chaque partie a son propre README avec ses scripts, ses dépendances et ses commandes.
+
+---
+
+## Architecture
+
+```text
+ Disques : SMART (Backblaze)      Routeurs GNS3 : SNMP + syslog
+              |                              |
+              +--------------+---------------+
+                             |
+          KAFKA (3 topics : servers-smart, network-metrics, network-syslog)
+                             |
+              SPARK STRUCTURED STREAMING
+              (M1, M2, M3, M4 en temps réel)
+                 |                       |
+       HDFS (archive Parquet)     INFLUXDB (résultats des modèles)
+                                         |
+                              GRAFANA  +  ALERTES E-MAIL (Mailpit)
+```
+
+| Composant | Rôle |
+|---|---|
+| Kafka 3.7.0 (KRaft) | transport des données en temps réel, 3 topics |
+| HDFS (1 NameNode, 2 DataNodes) | archive Parquet, réplication 2 |
+| Spark 3.5.1 (1 master, 2 workers) | traitement en continu et application des modèles |
+| InfluxDB 2.7 | résultats des modèles (séries temporelles) |
+| Grafana | tableau de bord |
+| Alerteur + Mailpit | e-mails d'alerte expliqués (quoi, pourquoi, que faire) |
+
+Le format commun des messages est décrit dans [`docs/format_json.md`](docs/format_json.md), celui des résultats dans [`docs/format_influxdb.md`](docs/format_influxdb.md).
+
+---
+
+## Lancer la plateforme
+
+### Prérequis
+
+- Docker et Docker Compose v2 (`docker compose version`)
+- Environ 8 Go de RAM pour Docker
+- Python 3.11 et un environnement virtuel, seulement pour les scripts lancés hors conteneurs (rejeu Backblaze, collecteur SNMP, notebooks)
+- Pour la partie réseau en direct : GNS3 avec les routeurs R1, R2 et R3 (voir [`partie3-reseau/`](partie3-reseau/))
+
+### Démarrage en une commande
+
+```bash
+git clone https://github.com/maroua94/maintenance-predictive.git
+cd maintenance-predictive
+cp .env.example .env        # facultatif : identifiants personnalisés
+docker compose up -d
+docker compose ps
+```
+
+La commande démarre 14 services : Kafka (et `kafka-init`, qui crée les topics puis s'arrête), HDFS, Spark, le collecteur syslog, InfluxDB, Grafana, Mailpit, l'alerteur et le job `streaming` avec les 4 modèles.
+
+> Le fichier `.env` se place **à la racine**. Il est lu par tous les services, qui partagent ainsi le même jeton InfluxDB. Le `.env.example` de `partie4-restitution/` ne sert que pour lancer la partie 4 seule.
+> Le jeton InfluxDB est fixé au **premier** démarrage. Pour le changer ensuite, il faut recréer le volume InfluxDB.
+
+| Interface | Adresse |
+|---|---|
+| Grafana (tableau de bord) | http://localhost:3000 |
+| Mailpit (e-mails d'alerte) | http://localhost:8025 |
+| InfluxDB | http://localhost:8086 |
+| Spark | http://localhost:8080 |
+| HDFS | http://localhost:9870 |
+
+### Alimenter la plateforme
+
+| Source | Commande | Détails |
+|---|---|---|
+| Disques (M1, M2) | rejeu des fichiers Backblaze dans `servers-smart` | [`partie2-serveurs/`](partie2-serveurs/) |
+| Routeurs SNMP (M3) | `python3 partie3-reseau/collecte/collecteur_snmp.py --kafka localhost:9092` | [`partie3-reseau/`](partie3-reseau/) |
+| Routeurs syslog (M4) | automatique : les routeurs envoient en UDP 514 au collecteur | [`partie1-infra/`](partie1-infra/) |
+| Sans GNS3 | `python partie1-infra/rejeu/rejeu_reseau.py --donnees <dossier Parquet> --vitesse 5` | rejoue des messages réels |
+
+M2 s'active quand son modèle est publié dans HDFS : `./partie4-restitution/scripts/entrainer_m2.sh`.
+
+### Suivre et arrêter
+
+```bash
+docker logs -f streaming     # le job Spark Streaming et les modèles
+docker logs -f alerteur      # les alertes envoyées
+docker compose stop          # arrête sans rien effacer
+```
+
+`docker compose down -v` supprime aussi les données (Kafka, HDFS, InfluxDB) : à éviter.
+
+---
+
+## Démonstration
+
+1. Lancer la plateforme, GNS3 (R1, R2, R3) et le collecteur SNMP.
+2. Générer du trafic normal entre les routeurs, attendre environ 5 minutes.
+3. Couper une interface de R1 (`interface f1/0` puis `shutdown`).
+4. M3 détecte l'anomalie, M4 classe les logs « interface / lien » et « voisinage OSPF ».
+5. Les résultats apparaissent dans Grafana et l'e-mail d'alerte arrive dans Mailpit.
+6. `no shutdown` : retour à la normale.
+
+---
+
+## Résultats
+
+### M1 : panne de disque dans 7 jours (partie 2)
+
+Données : Backblaze, avril 2025 à mars 2026, modèle de disque ST12000NM0008 : 6 716 215 relevés, 19 041 disques, 511 pannes. Quatre modèles comparés (régression logistique, Random Forest, XGBoost, MLP). **XGBoost** retenu pour sa PR-AUC et sa compatibilité avec SHAP.
+
+Résultat sur le jeu de test, mesuré une seule fois, seuil 0,3 :
+
+| Indicateur | Valeur |
+|---|---|
+| Disques en panne détectés | **81 / 102** (79 %) |
+| Précision | **0,112** |
+| Fausses alertes | **6,9 par jour** sur 3 809 disques |
+| PR-AUC | 0,133 |
+
+Le seuil bas privilégie la détection : rater une panne coûte plus cher qu'une fausse alerte. En contrepartie, environ 1 alerte sur 9 correspond à une vraie panne. Chaque alerte est expliquée par ses 3 causes SHAP principales.
+
+En temps réel (avril 2026) : 147 611 relevés traités, 42 alertes, e-mail envoyé en 14 s en moyenne et 29 s au maximum.
+
+### M2 : jours restants avant la panne (partie 4)
+
+Trois modèles comparés dans Spark MLlib (régression linéaire, forêt aléatoire, gradient boosting), sur des disques jamais vus à l'entraînement. **Régression linéaire** retenue : MAE de **2,7 jours** près de la panne. Au seuil de 27 jours : 33 % des pannes détectées, 0,4 % de fausses alertes. M2 complète M1 sans le remplacer (R² négatif).
+
+### M3 : anomalies réseau (partie 3)
+
+Trois modèles non supervisés comparés. **Isolation Forest** retenu :
+
+| Modèle | ROC AUC | Pannes détectées | Fausses alertes |
+|---|---|---|---|
+| **Isolation Forest** | **0,925** | **18 / 18** | **2 / 182** |
+| One-Class SVM | 0,898 | 17 / 18 | 7 / 182 |
+| LOF | 0,491 | 18 / 18 | 40 / 182 |
+
+Après réglage (seuil et alerte après 5 relevés suspects consécutifs) : **112 / 112** pannes détectées sur six jeux de test, **1** fausse alerte sur 1 088 équipements normaux.
+
+En direct : la coupure d'une interface de R1 est détectée immédiatement.
+
+### M4 : classement des logs syslog (partie 1)
+
+TF-IDF + **K-Means** (seul des trois modèles comparés capable de classer un nouveau log en temps réel).
+
+| Test | Logs bien classés |
+|---|---|
+| Logs simulés (k = 10) | 92,5 % |
+| Test 1 : entraîné sur le simulé, testé sur 203 logs réels | 79,3 % |
+| **Test 2 : simulé + essai 1 réel, testé sur l'essai 2 (k = 15)** | **78 / 81 (96,3 %)** |
+
+k = 15 est choisi sur l'essai 1, jamais sur l'essai 2.
+
+### Chaîne Kafka → HDFS
+
+Rejeu d'avril 2026 : 553 055 messages envoyés dans Kafka et 553 055 lignes dans HDFS, aucune perte. Après nettoyage : 442 548 lignes, 18 519 disques, 56 pannes.
+
+---
+
+## Organisation du dépôt
+
+```text
+maintenance-predictive/
+├── README.md
+├── docker-compose.yml          # plateforme complète en une commande
+├── .env.example                # identifiants (copier en .env à la racine)
+├── .github/workflows/ci.yml    # CI : docker-compose, flake8, démarrage de Kafka
+├── docs/                       # formats communs (JSON, InfluxDB)
+├── livrables/                  # rapport et présentation (PDF)
+├── partie1-infra/              # Maroua : infrastructure, streaming, M4
+│   ├── docker-compose.yml      # Kafka, HDFS, Spark, collecteur syslog
+│   ├── streaming/              # job Spark Streaming (4 modèles)
+│   ├── syslog/                 # collecteur syslog (UDP 514 -> Kafka)
+│   ├── rejeu/                  # rejeu de messages réseau sans GNS3
+│   └── m4/                     # M4 : TF-IDF + K-Means, résultats
+├── partie2-serveurs/           # Imane : SMART, M1
+│   ├── scripts/ collecte/ traitement/
+│   ├── notebooks/              # exploration, comparaison, réglage, SHAP
+│   ├── m1/                     # M1 en temps réel
+│   └── resultats/              # graphiques SHAP
+├── partie3-reseau/             # Marwa : GNS3, SNMP, M3
+│   ├── gns3/                   # configurations R1, R2, R3, topologie, scénarios
+│   ├── collecte/ simulateur/ traitement/
+│   └── detection/              # M3 : Isolation Forest
+└── partie4-restitution/        # Hamza : InfluxDB, Grafana, alertes, M2
+    ├── grafana/ alertes/
+    ├── spark/                  # M2 (RUL) et seuil d'alerte
+    └── tests/
+```
+
+Une partie des jeux de données est versionnée dans le dépôt. Les autres données volumineuses peuvent être téléchargées ou générées par les scripts du projet.
+
+---
+
+## Gestion du projet
+
+- **Scrum** : 4 sprints d'une semaine, suivis dans Jira (une epic par partie), Scrum Master : Maroua Ettouri.
+- **Git** : une branche par partie, fusion dans `main` uniquement par pull request relue.
+- **CI GitHub Actions** à chaque pull request : validité des `docker-compose`, erreurs Python bloquantes (flake8), démarrage de Kafka et création des 3 topics.
+
+---
+
+## Limites et perspectives
+
+| Limite | Piste |
+|---|---|
+| M1 ne couvre qu'un modèle de disque, avec une précision de 0,112 | étendre à d'autres disques, enrichir les données de pannes |
+| M2 reste peu précis loin de la panne | variables supplémentaires, autres modèles |
+| M4 lit chaque log seul, sans contexte | tenir compte des messages voisins |
+| Réseau testé sur GNS3 et un simulateur | valider sur une infrastructure réelle |
+| Pas de réentraînement automatique | réentraîner depuis l'archive HDFS |
+| Délai des alertes disques jusqu'à 2 min en rejeu accéléré, faute de ressources sur la VM | donner plus de ressources au cluster |
+| Historique du streaming M1 gardé en mémoire | le persister pour survivre à un redémarrage |
+| Pas d'authentification ni de chiffrement sur Kafka | sécuriser Kafka et Grafana, déployer sur un vrai cluster |
