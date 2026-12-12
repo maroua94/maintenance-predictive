@@ -215,7 +215,7 @@ maintenance-predictive/
     └── tests/
 ```
 
-Les données (Backblaze, Parquet, CSV) ne sont pas dans Git : elles sont téléchargées ou produites par les scripts. Seuls les modèles exportés en JSON, nécessaires au job streaming, sont versionnés.
+Une partie des jeux de données est versionnée dans le dépôt. Les autres données volumineuses peuvent être téléchargées ou générées par les scripts du projet.
 
 ---
 
