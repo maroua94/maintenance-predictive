@@ -24,7 +24,3 @@ datasets/
         └── jour=2026-12-01/
             └── 75 fichiers Parquet
 ```
-
-## Remarque
-
-Les fichiers de données ont été ajoutés au dépôt sans modification de leur contenu.
