@@ -230,3 +230,10 @@ data/
 *.parquet
 *.jsonl
 !partie3-reseau/gns3/scenarios_m4.csv
+
+# Données M3 publiées dans le dépôt
+!datasets/reseau/clean/**/*.parquet
+!datasets/reseau/tests/*.jsonl
+
+# Résultats M3 publiés dans les livrables
+!livrables/resultats/m3/*.csv

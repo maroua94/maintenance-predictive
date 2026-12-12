@@ -1,0 +1,4 @@
+modèle,ROC AUC,PR AUC,pannes détectées,délai médian (min),fausses alertes,entraînement (s)
+Isolation Forest,0.925,0.779,18/18,12.0,2/182,0.4
+One-Class SVM,0.898,0.752,17/18,9.8,7/182,1.2
+LOF,0.491,0.15,18/18,3.8,40/182,1.0
