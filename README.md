@@ -13,7 +13,7 @@ La plateforme surveille des **disques de serveurs** et des **routeurs**, et pré
 |---|---|
 | Rapport | [`livrables/Rapport_maintenance_predictive.pdf`](livrables/Rapport_maintenance_predictive.pdf) |
 | Présentation | [`livrables/Presentation_maintenance_predictive.pdf`](livrables/Presentation_maintenance_predictive.pdf) |
-| Vidéo de démonstration | LIEN_VIDEO_A_REMPLACER |
+| Vidéo de démonstration | https://drive.google.com/file/d/1xVbHT9z3vlmymwhDkM77ICtxBQdXnh_P/view?usp=sharing |
 | Code source | ce dépôt : https://github.com/maroua94/maintenance-predictive |
 
 ---
